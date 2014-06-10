@@ -1,9 +1,9 @@
-%define upstream_version 2.1-3
+%define upstream_version 2.1-4
 
 Summary:        Tool to transform and deploy CPU microcode update for x86.
 Name:           microcode_ctl
 Version:        2.1
-Release:        7.1%{?dist}
+Release:        7.1%{?dist}.1
 Epoch:          2
 Group:          System Environment/Base
 License:        GPLv2+ and Redistributable, no modification permitted
@@ -66,6 +66,10 @@ rm -rf %{buildroot}
 
 
 %changelog
+* Wed Jun 4 2014 Petr Oros <poros@redhat.com> - 2.1-7.1.1
+- Update to upstream 2.1-4. Intel CPU microcode update to 20140430.
+- Resolves: #1104613
+
 * Wed Mar 12 2014 Anton Arapov <anton@redhat.com> - 2.1-7.1
 - Fix the microcode's behaviour in virtual environment.
 
