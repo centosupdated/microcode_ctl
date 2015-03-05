@@ -1,9 +1,9 @@
-%define upstream_version 2.1-5
+%define upstream_version 2.1-6
 
 Summary:        Tool to transform and deploy CPU microcode update for x86.
 Name:           microcode_ctl
 Version:        2.1
-Release:        7.1%{?dist}.2
+Release:        10%{?dist}
 Epoch:          2
 Group:          System Environment/Base
 License:        GPLv2+ and Redistributable, no modification permitted
@@ -66,13 +66,21 @@ rm -rf %{buildroot}
 
 
 %changelog
-* Wed Jul 16 2014 Petr Oros <poros@redhat.com> - 2.1-7.1.2
-- Update to upstream 2.1-5. Intel CPU microcode update to 20140624.
-- Resolves: #1120077
+* Tue Sep 30 2014 Petr Oros <poros@redhat.com> - 2.1-10
+- Update to upstream 2.1-6. Intel CPU microcode update to 20140913.
+- Resolves: #1142302
 
-* Wed Jun 4 2014 Petr Oros <poros@redhat.com> - 2.1-7.1.1
+* Tue Jul 15 2014 Petr Oros <poros@redhat.com> - 2.1-9
+- Update to upstream 2.1-5. Intel CPU microcode update to 20140624.
+- Resolves: #1113396
+
+* Tue Jun 3 2014 Petr Oros <poros@redhat.com> - 2.1-8
+- Fix bogus time in changelog
+- Resolves: #1085117
+
+* Tue Jun 3 2014 Petr Oros <poros@redhat.com> - 2.1-8
 - Update to upstream 2.1-4. Intel CPU microcode update to 20140430.
-- Resolves: #1104613
+- Resolves: #1085117
 
 * Wed Mar 12 2014 Anton Arapov <anton@redhat.com> - 2.1-7.1
 - Fix the microcode's behaviour in virtual environment.
