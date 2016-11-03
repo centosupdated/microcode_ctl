@@ -1,9 +1,9 @@
-%define upstream_version 2.1-7
+%define upstream_version 2.1-10
 
 Summary:        Tool to transform and deploy CPU microcode update for x86.
 Name:           microcode_ctl
 Version:        2.1
-Release:        12%{?dist}.1
+Release:        16%{?dist}
 Epoch:          2
 Group:          System Environment/Base
 License:        GPLv2+ and Redistributable, no modification permitted
@@ -67,9 +67,21 @@ rm -rf %{buildroot}
 
 
 %changelog
-* Tue Jun 7 2016 Petr Oros <poros@redhat.com> - 2.1-12.1
+* Thu Jul 21 2016 Petr Oros <poros@redhat.com> - 2.1-16
+- Update to upstream 2.1-10. Intel CPU microcode update to 20160714.
+- Resolves: #1358047
+
+* Wed Jun 29 2016 Petr Oros <poros@redhat.com> - 2.1-15
+- Load CPU microcode update only on supproted systems.
+- Resolves: #1307179
+
+* Fri Jun 24 2016 Petr Oros <poros@redhat.com> - 2.1-14
+- Update to upstream 2.1-9. Intel CPU microcode update to 20160607.
+- Resolves: #1253106
+
+* Thu May 19 2016 Petr Oros <poros@redhat.com> - 2.1-13
 - Run dracut -f for all kernels.
-- Resolves: #1343614
+- Resolves: #1292158
 
 * Fri Jul 3 2015 Petr Oros <poros@redhat.com> - 2.1-12
 - Update to upstream 2.1-7. Intel CPU microcode update to 20150121.
