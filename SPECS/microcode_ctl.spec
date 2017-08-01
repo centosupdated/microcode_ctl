@@ -1,9 +1,9 @@
-%define upstream_version 2.1-10
+%define upstream_version 2.1-12
 
 Summary:        Tool to transform and deploy CPU microcode update for x86.
 Name:           microcode_ctl
 Version:        2.1
-Release:        16.3%{?dist}
+Release:        22%{?dist}
 Epoch:          2
 Group:          System Environment/Base
 License:        GPLv2+ and Redistributable, no modification permitted
@@ -51,7 +51,7 @@ if [ -f /sys/devices/system/cpu/microcode/reload ] ; then
 fi
 
 %posttrans
-dracut -f --regenerate-all
+dracut -f
 
 %preun
 %systemd_preun microcode.service
@@ -71,18 +71,29 @@ rm -rf %{buildroot}
 
 
 %changelog
-* Wed Jan 18 2017 Petr Oros <poros@redhat.com> - 2.1-16.3
-- Fix issue with hot microcode cpu reload.
-- Resolves: #1412187
+* Wed May 24 2017 Petr Oros <poros@redhat.com> - 2.1-22
+- Update to upstream 2.1-12. Intel CPU microcode update to 20170511.
+- Resolves: #1384218
 
-* Tue Jan 10 2017 Petr Oros <poros@redhat.com> - 2.1-16.2
+* Tue Mar 7 2017 Petr Oros <poros@redhat.com> - 2.1-21
+- Rpm scriptlets should only rebuild the current kernel's initrd.
+- Resolves: #1420180
+
+* Wed Jan 18 2017 Petr Oros <poros@redhat.com> - 2.1-20
+- Fix issue with hot microcode cpu reload.
+- Resolves: #1411232
+
+* Mon Jan 9 2017 Petr Oros <poros@redhat.com> - 2.1-19
 - Fix broken quoting in ExecStart line.
-- Resolves: #1412187
+- Resolves: #1411232
 
-* Mon Dec 19 2016 Petr Oros <poros@redhat.com> - 2.1-16.1
+* Fri Dec 16 2016 Petr Oros <poros@redhat.com> - 2.1-18
 - Fix issue with hot microcode cpu reload.
+- Resolves: #1398698
+
+* Wed Nov 30 2016 Petr Oros <poros@redhat.com> - 2.1-17
 - Move dracut call into posttrans phase.
-- Resolves: #1402512
+- Resolves: #1398698
 
 * Thu Jul 21 2016 Petr Oros <poros@redhat.com> - 2.1-16
 - Update to upstream 2.1-10. Intel CPU microcode update to 20160714.
