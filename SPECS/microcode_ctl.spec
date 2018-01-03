@@ -1,9 +1,9 @@
-%define upstream_version 2.1-12
+%define upstream_version 2.1-13
 
 Summary:        Tool to transform and deploy CPU microcode update for x86.
 Name:           microcode_ctl
 Version:        2.1
-Release:        22%{?dist}
+Release:        22.2%{?dist}
 Epoch:          2
 Group:          System Environment/Base
 License:        GPLv2+ and Redistributable, no modification permitted
@@ -11,6 +11,9 @@ URL:            http://fedorahosted.org/microcode_ctl
 Source0:        http://fedorahosted.org/released/microcode_ctl/%{name}-%{upstream_version}.tar.xz
 Source1:        microcode.service
 Source2:        01-microcode.conf
+Source3:        06-3f-02
+Source4:        06-4f-01
+Source5:        06-55-04
 Buildroot:      %{_tmppath}/%{name}-%{version}-root
 ExclusiveArch:  %{ix86} x86_64
 BuildRequires:  systemd-units
@@ -41,6 +44,9 @@ mkdir -p %{buildroot}/usr/lib/dracut/dracut.conf.d
 mkdir -p %{buildroot}%{_unitdir}
 install -m 644 %{SOURCE1} %{buildroot}%{_unitdir}
 install -m 644 %{SOURCE2} %{buildroot}/usr/lib/dracut/dracut.conf.d
+install -m 644 %{SOURCE3} %{buildroot}/lib/firmware/intel-ucode
+install -m 644 %{SOURCE4} %{buildroot}/lib/firmware/intel-ucode
+install -m 644 %{SOURCE5} %{buildroot}/lib/firmware/intel-ucode
 
 %post
 %systemd_post microcode.service
@@ -71,6 +77,14 @@ rm -rf %{buildroot}
 
 
 %changelog
+* Fri Dec 15 2017 Petr Oros <poros@redhat.com> - 2.1-22.2
+- Update Intel CPU microde for 06-3f-02, 06-4f-01, and 06-55-04
+- Resolves: #1527358
+
+* Tue Jul 25 2017 Petr Oros <poros@redhat.com> - 2.1-22.1
+- Update to upstream 2.1-13. Intel CPU microcode update to 20170707.
+- Resolves: #1474844
+
 * Wed May 24 2017 Petr Oros <poros@redhat.com> - 2.1-22
 - Update to upstream 2.1-12. Intel CPU microcode update to 20170511.
 - Resolves: #1384218
