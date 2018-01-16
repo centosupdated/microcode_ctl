@@ -1,9 +1,9 @@
-%define upstream_version 2.1-13
+%define upstream_version 2.1-12
 
 Summary:        Tool to transform and deploy CPU microcode update for x86.
 Name:           microcode_ctl
 Version:        2.1
-Release:        22.2%{?dist}
+Release:        22.5%{?dist}
 Epoch:          2
 Group:          System Environment/Base
 License:        GPLv2+ and Redistributable, no modification permitted
@@ -11,9 +11,7 @@ URL:            http://fedorahosted.org/microcode_ctl
 Source0:        http://fedorahosted.org/released/microcode_ctl/%{name}-%{upstream_version}.tar.xz
 Source1:        microcode.service
 Source2:        01-microcode.conf
-Source3:        06-3f-02
-Source4:        06-4f-01
-Source5:        06-55-04
+Source3:        disclaimer
 Buildroot:      %{_tmppath}/%{name}-%{version}-root
 ExclusiveArch:  %{ix86} x86_64
 BuildRequires:  systemd-units
@@ -44,20 +42,33 @@ mkdir -p %{buildroot}/usr/lib/dracut/dracut.conf.d
 mkdir -p %{buildroot}%{_unitdir}
 install -m 644 %{SOURCE1} %{buildroot}%{_unitdir}
 install -m 644 %{SOURCE2} %{buildroot}/usr/lib/dracut/dracut.conf.d
-install -m 644 %{SOURCE3} %{buildroot}/lib/firmware/intel-ucode
-install -m 644 %{SOURCE4} %{buildroot}/lib/firmware/intel-ucode
-install -m 644 %{SOURCE5} %{buildroot}/lib/firmware/intel-ucode
+install -m 644 %{SOURCE3} %{buildroot}/usr/share/doc/microcode_ctl/disclaimer
 
 %post
 %systemd_post microcode.service
 # "reload" file is not presented on a certain virtualized hw
-if [ -f /sys/devices/system/cpu/microcode/reload ] ; then
+if [ -w /sys/devices/system/cpu/microcode/reload ] ; then
 	grep -l GenuineIntel /proc/cpuinfo | xargs grep -l -E "model[[:space:]]*: 79$" > /dev/null || \
 	echo 1 > /sys/devices/system/cpu/microcode/reload
 fi
+# send the message to syslog, so it gets recorded on /var/log
+if [ -e /usr/bin/logger ]; then
+	/usr/bin/logger -p syslog.notice -t DISCLAIMER -f /usr/share/doc/microcode_ctl/disclaimer
+fi
+# also paste it over dmesg (some customers drop dmesg messages while
+# others keep them into /var/log for the later case, we'll have the
+# disclaimer recorded twice into system logs.
+cat /usr/share/doc/microcode_ctl/disclaimer > /dev/kmsg
 
 %posttrans
-dracut -f
+# We only want to regenerate the initramfs for a fully booted
+# system; if this package happened to e.g. be pulled in as a build
+# dependency, it is pointless at best to regenerate the initramfs,
+# and also does not work with rpm-ostree:
+# https://bugzilla.redhat.com/show_bug.cgi?id=1199582
+if [ -d /run/systemd/system ]; then
+	dracut -f
+fi
 
 %preun
 %systemd_preun microcode.service
@@ -77,6 +88,18 @@ rm -rf %{buildroot}
 
 
 %changelog
+* Mon Jan 15 2018 Petr Oros <poros@redhat.com> - 2.1-22.5
+- Use right upstream source for revert
+- Resolves: #1533971
+
+* Fri Jan 12 2018 Petr Oros <poros@redhat.com> - 2.1-22.4
+- Revert Microcode from Intel for Side Channel attack
+- Resolves: #1533971
+
+* Fri Jan 12 2018 Petr Oros <poros@redhat.com> - 2.1-22.3
+- Don't run dracut if not on a live system
+- Resolves: #1531453
+
 * Fri Dec 15 2017 Petr Oros <poros@redhat.com> - 2.1-22.2
 - Update Intel CPU microde for 06-3f-02, 06-4f-01, and 06-55-04
 - Resolves: #1527358
