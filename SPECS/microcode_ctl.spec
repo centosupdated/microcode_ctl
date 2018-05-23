@@ -1,9 +1,9 @@
-%define upstream_version 2.1-14
+%define upstream_version 2.1-20180425
 
 Summary:        Tool to transform and deploy CPU microcode update for x86.
 Name:           microcode_ctl
 Version:        2.1
-Release:        29%{?dist}
+Release:        29.2%{?dist}
 Epoch:          2
 Group:          System Environment/Base
 License:        GPLv2+ and Redistributable, no modification permitted
@@ -88,6 +88,14 @@ rm -rf %{buildroot}
 
 
 %changelog
+* Tue May 15 2018 Petr Oros <poros@redhat.com> - 2.1-29.2
+- Update disclaimer text
+- Resolves: #1575570
+
+* Mon May 7 2018 Petr Oros <poros@redhat.com> - 2.1-29.1
+- Intel CPU microcode update to 20180425.
+- Resolves: #1575570
+
 * Fri Jan 12 2018 Petr Oros <poros@redhat.com> - 2.1-29
 - Revert Microcode from Intel for Side Channel attack
 - Resolves: #1533939
