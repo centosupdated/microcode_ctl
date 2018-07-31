@@ -1,17 +1,28 @@
-%define upstream_version 2.1-20180425
+%define upstream_version 2.1-20180703
+%define microcode_ctl_libexec /usr/libexec/microcode_ctl
+%define update_ucode %{microcode_ctl_libexec}/update_ucode
+%define check_caveats %{microcode_ctl_libexec}/check_caveats
+%define reload_microcode %{microcode_ctl_libexec}/reload_microcode
 
 Summary:        Tool to transform and deploy CPU microcode update for x86.
 Name:           microcode_ctl
 Version:        2.1
-Release:        29.2%{?dist}
+Release:        29.10%{?dist}
 Epoch:          2
 Group:          System Environment/Base
 License:        GPLv2+ and Redistributable, no modification permitted
 URL:            https://pagure.io/microcode_ctl
-Source0:        https://releases.pagure.org/microcode_ctl/%{name}-%{upstream_version}.tar.xz
+Source0:        %{name}-%{upstream_version}.tar.xz
 Source1:        microcode.service
 Source2:        01-microcode.conf
 Source3:        disclaimer
+Source4:        update_ucode
+Source5:        check_caveats
+Source6:        reload_microcode
+Source7:        dracut_99microcode_ctl-fw_dir_override_module_init.sh
+Source8:        06-4f-01_readme
+Source9:        06-4f-01_config
+
 Buildroot:      %{_tmppath}/%{name}-%{version}-root
 ExclusiveArch:  %{ix86} x86_64
 BuildRequires:  systemd-units
@@ -34,9 +45,11 @@ back to the old microcode.
 %build
 make CFLAGS="$RPM_OPT_FLAGS" %{?_smp_mflags}
 
+find intel-ucode -type f | sed 's/^/%%ghost \/lib\/firmware\//' > ghost_list
+
 %install
 rm -rf %{buildroot}
-make DESTDIR=%{buildroot} PREFIX=%{_prefix} INSDIR=/usr/sbin install clean
+make DESTDIR=%{buildroot} PREFIX=%{_prefix} INSDIR=/usr/sbin MICDIR=/usr/share/microcode_ctl install clean
 
 mkdir -p %{buildroot}/usr/lib/dracut/dracut.conf.d
 mkdir -p %{buildroot}%{_unitdir}
@@ -44,16 +57,32 @@ install -m 644 %{SOURCE1} %{buildroot}%{_unitdir}
 install -m 644 %{SOURCE2} %{buildroot}/usr/lib/dracut/dracut.conf.d
 install -m 644 %{SOURCE3} %{buildroot}/usr/share/doc/microcode_ctl/disclaimer
 
+mkdir -p %{buildroot}/%{microcode_ctl_libexec}
+install -m 755 %{SOURCE4} %{buildroot}/%{update_ucode}
+install -m 755 %{SOURCE5} %{buildroot}/%{check_caveats}
+install -m 755 %{SOURCE6} %{buildroot}/%{reload_microcode}
+
+mkdir -p "%{buildroot}/usr/lib/dracut/modules.d/99microcode_ctl-fw_dir_override"
+install -m 755 %{SOURCE7} %{buildroot}/usr/lib/dracut/modules.d/99microcode_ctl-fw_dir_override/module-setup.sh
+
+mkdir -p "%{buildroot}/usr/share/microcode_ctl/ucode_with_caveats/intel-06-4f-01/intel-ucode"
+install -m 644 intel-ucode-with-caveats/06-4f-01 %{buildroot}/usr/share/microcode_ctl/ucode_with_caveats/intel-06-4f-01/intel-ucode/06-4f-01
+install -m 644 %{SOURCE8} %{buildroot}/usr/share/microcode_ctl/ucode_with_caveats/intel-06-4f-01/readme
+install -m 644 %{SOURCE9} %{buildroot}/usr/share/microcode_ctl/ucode_with_caveats/intel-06-4f-01/config
+
+rm -f intel-ucode-with-caveats/06-4f-01
+rmdir intel-ucode-with-caveats
+
 %post
 %systemd_post microcode.service
+%{update_ucode}
 # "reload" file is not presented on a certain virtualized hw
 if [ -w /sys/devices/system/cpu/microcode/reload ] ; then
-	grep -l GenuineIntel /proc/cpuinfo | xargs grep -l -E "model[[:space:]]*: 79$" > /dev/null || \
-	echo 1 > /sys/devices/system/cpu/microcode/reload
+	%{reload_microcode}
 fi
 # send the message to syslog, so it gets recorded on /var/log
 if [ -e /usr/bin/logger ]; then
-        /usr/bin/logger -p syslog.notice -t DISCLAIMER -f /usr/share/doc/microcode_ctl/disclaimer
+	/usr/bin/logger -p syslog.notice -t DISCLAIMER -f /usr/share/doc/microcode_ctl/disclaimer
 fi
 # also paste it over dmesg (some customers drop dmesg messages while
 # others keep them into /var/log for the later case, we'll have the
@@ -73,21 +102,97 @@ fi
 %preun
 %systemd_preun microcode.service
 
+# Storing ucode list before uninstall
+ls /usr/share/microcode_ctl/intel-ucode |
+	sort > "%{_localstatedir}/lib/rpm-state/microcode_ctl_un_intel-ucode"
+ls /usr/share/microcode_ctl/ucode_with_caveats |
+	sort > "%{_localstatedir}/lib/rpm-state/microcode_ctl_un_ucode_caveats"
+
 %postun
 %systemd_postun microcode.service
+
+ls /usr/share/microcode_ctl/intel-ucode 2> /dev/null |
+	sort > "%{_localstatedir}/lib/rpm-state/microcode_ctl_un_intel-ucode_after"
+ls /usr/share/microcode_ctl/ucode_with_caveats 2> /dev/null |
+	sort > "%{_localstatedir}/lib/rpm-state/microcode_ctl_un_ucode_caveats_after"
+
+comm -23 \
+	"%{_localstatedir}/lib/rpm-state/microcode_ctl_un_intel-ucode" \
+	"%{_localstatedir}/lib/rpm-state/microcode_ctl_un_intel-ucode_after" \
+	> "%{_localstatedir}/lib/rpm-state/microcode_ctl_un_intel-ucode_diff"
+
+comm -23 \
+	"%{_localstatedir}/lib/rpm-state/microcode_ctl_un_ucode_caveats" \
+	"%{_localstatedir}/lib/rpm-state/microcode_ctl_un_ucode_caveats_after" \
+	> "%{_localstatedir}/lib/rpm-state/microcode_ctl_un_ucode_caveats_diff"
+
+if [ -e "%{update_ucode}" ]; then
+	%{update_ucode} --action remove --cleanup \
+		"%{_localstatedir}/lib/rpm-state/microcode_ctl_un_intel-ucode_diff" \
+		"%{_localstatedir}/lib/rpm-state/microcode_ctl_un_ucode_caveats_diff" || exit 0
+else
+	while read f; do
+		[ -L "/lib/firmware/intel-ucode/$f" ] || continue
+		rm -f "/lib/firmware/intel-ucode/$f"
+	done < "%{_localstatedir}/lib/rpm-state/microcode_ctl_un_intel-ucode_diff"
+fi
+
+rm -f "%{_localstatedir}/lib/rpm-state/microcode_ctl_un_intel-ucode"
+rm -f "%{_localstatedir}/lib/rpm-state/microcode_ctl_un_ucode_caveats"
+
+rm -f "%{_localstatedir}/lib/rpm-state/microcode_ctl_un_intel-ucode_after"
+rm -f "%{_localstatedir}/lib/rpm-state/microcode_ctl_un_ucode_caveats_after"
+
+rm -f "%{_localstatedir}/lib/rpm-state/microcode_ctl_un_intel-ucode_diff"
+rm -f "%{_localstatedir}/lib/rpm-state/microcode_ctl_un_ucode_caveats_diff"
+
+%triggerin -- kernel
+%{update_ucode}
+
+%triggerpostun -- kernel
+%{update_ucode}
+
 
 %clean
 rm -rf %{buildroot}
 
-%files
+%files -f ghost_list
+%ghost %attr(0100755, root, root) /lib/firmware/intel-ucode/
 /usr/sbin/intel-microcode2ucode
-/lib/firmware/*
+%{microcode_ctl_libexec}
+/usr/share/microcode_ctl
+/usr/lib/dracut/modules.d/99microcode_ctl-fw_dir_override
 %config(noreplace) /usr/lib/dracut/dracut.conf.d/01-microcode.conf
 %{_unitdir}/microcode.service
 %doc /usr/share/doc/microcode_ctl/*
 
 
 %changelog
+* Fri Jul 27 2018 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-29.10
+- Provide %attr for the ghosted /lib/firmware.
+
+* Thu Jul 26 2018 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-29.9
+- Remove model name blacklists from caveats configuration files.
+
+* Tue Jul 24 2018 Eugene Syromiatnikov <esyr@redhat.com> - 2.1-29.8
+- Add model name blacklist infrastructure.
+- Store Intel ucode files in /usr/share/microcode_ctl; do not populate them
+  in a virtualised environment.
+- Resolves: #1576334
+
+* Tue Jul 17 2018 Eugene Syromiatnikov <esyr@redhat.com> - 2.1-29.7
+- Add infrastructure for handling kernel-version-dependant microcode.
+- Resolves: #1576334
+
+* Mon Jul 16 2018 Eugene Syromiatnikov <esyr@redhat.com> - 2.1-29.4
+- Intel CPU microcode update to 20180703.
+- Resolves: #1573456
+
+* Wed Jun 13 2018 Petr Oros <poros@redhat.com> - 2.1-29.3
+- Fix: Operation not permitted when installing microcode_ctl
+- CVE-2018-3639 hw: cpu: speculative store bypass
+- Resolves: #1573456
+
 * Tue May 15 2018 Petr Oros <poros@redhat.com> - 2.1-29.2
 - Update disclaimer text
 - Resolves: #1575570

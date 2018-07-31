@@ -7,6 +7,6 @@ ConditionPathExists=/sys/devices/system/cpu/microcode/reload
 [Service]
 Type=oneshot
 RemainAfterExit=no
-ExecStart=/usr/bin/bash -c 'grep -l GenuineIntel /proc/cpuinfo | xargs grep -l -E "model[[:space:]]*: 79$" > /dev/null || echo 1 > /sys/devices/system/cpu/microcode/reload'
+ExecStart=/usr/libexec/microcode_ctl/reload_microcode
 [Install]
 WantedBy=basic.target
