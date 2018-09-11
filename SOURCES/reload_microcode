@@ -6,7 +6,15 @@
 # SPDX-License-Identifier: CC0-1.0
 
 CHECK_CAVEATS=/usr/libexec/microcode_ctl/check_caveats
+IGNORE_HYPERVISOR="/etc/microcode_ctl/ignore-hypervisor-flag"
 trigger=1
+
+[ -e "$IGNORE_HYPERVISOR" ] || {
+	if grep -q '^flags[[:space:]]*:.* hypervisor\( .*\)\?$' /proc/cpuinfo
+	then
+		exit 0
+	fi
+}
 
 "$CHECK_CAVEATS" -m > /dev/null || trigger=0
 
