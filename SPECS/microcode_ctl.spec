@@ -1,4 +1,4 @@
-%define upstream_version 2.1-14
+%define upstream_version 2.1-18
 %define intel_ucode_version 20180807a
 %define intel_ucode_file_id 28087
 %define microcode_ctl_libexec %{_libexecdir}/microcode_ctl
@@ -11,7 +11,7 @@
 Summary:        Tool to transform and deploy CPU microcode update for x86.
 Name:           microcode_ctl
 Version:        2.1
-Release:        29.16%{?dist}
+Release:        47%{?dist}
 Epoch:          2
 Group:          System Environment/Base
 License:        GPLv2+ and Redistributable, no modification permitted
@@ -38,8 +38,9 @@ Source21:       intel_config
 Source30:       README.caveats
 Source31:       %{i_m2u_man}.in
 
-Patch1:         microcode_ctl-do-not-pipe-to-intel_microcode2ucode.patch
-Patch2:         microcode_ctl-use-microcode-%{intel_ucode_version}-tgz.patch
+Patch1:         microcode_ctl-do-not-merge-ucode-with-caveats.patch
+Patch2:         microcode_ctl-revert-intel-microcode2ucode-removal.patch
+Patch3:         microcode_ctl-use-microcode-%{intel_ucode_version}-tgz.patch
 Patch4:         microcode_ctl-do-not-install-intel-ucode.patch
 Patch5:         microcode_ctl-intel-microcode2ucode-buf-handling.patch
 
@@ -62,11 +63,12 @@ back to the old microcode.
 %prep
 %setup -q -n %{name}-%{upstream_version}
 %patch1 -p1
-
-# Use microcode-20180807a.tgz instead of microcode-20171117.tgz bundled with
-# upstream microcode_ctl-2.1-14.
-cp "%{SOURCE1}" .
 %patch2 -p1
+
+# Use microcode-20180807a.tgz instead of microcode-20180703.tgz bundled with
+# upstream microcode_ctl-2.1-18.
+cp "%{SOURCE1}" .
+%patch3 -p1
 
 # We install ucode files manually into "intel" caveat directory
 %patch4 -p1
@@ -82,6 +84,8 @@ make CFLAGS="$RPM_OPT_FLAGS" %{?_smp_mflags}
 #   https://bugzilla.redhat.com/show_bug.cgi?id=1607899
 #find intel-ucode -type f | sed 's/^/%%ghost \/lib\/firmware\//' > ghost_list
 touch ghost_list
+
+tar xf microcode-%{intel_ucode_version}.tgz ./intel-ucode-with-caveats ./license
 
 # man page
 sed "%{SOURCE31}" \
@@ -257,61 +261,73 @@ rm -rf %{buildroot}
 
 
 %changelog
-* Wed Sep 05 2018 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-29.16
+* Wed Sep 05 2018 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-47
 - Add 7.3.z kernel version to kernel_early configuration.
 
-* Thu Aug 30 2018 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-29.15
+* Thu Aug 30 2018 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-46
 - Fix dracut module checks in Host-Only mode.
 
-* Thu Aug 30 2018 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-29.14
+* Thu Aug 30 2018 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-45
 - Disable 06-4f-01 microcode in config (#1623630).
 
-* Wed Aug 29 2018 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-29.12
-- Drop "hypervisor" /proc/cpuinfo flag check.
+* Tue Aug 28 2018 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-44
 - Intel CPU microcode update to 20180807a.
 - Add README.caveats documentation file.
 - Add intel-microcode2ucode manual page.
 - Add check for early microcode load, use it in microcode_ctl dracut module.
+- Resolves: #1596627.
+
+* Mon Aug 20 2018 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-43
 - Check that the currently running kernel is installed before
   running dracut -f.
 
-* Fri Aug 10 2018 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-29.11
-- Add an ability to disable "hypervisor" /proc/cpuinfo flag check.
+* Thu Aug 16 2018 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-42
+- Drop "hypervisor" /proc/cpuinfo flag check.
+
+* Thu Aug 09 2018 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-41
 - Intel CPU microcode update to 20180807.
-- Resolves: #1614847.
+- Resolves: #1614422
 
-* Fri Jul 27 2018 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-29.10
-- Provide %attr for the ghosted /lib/firmware.
+* Mon Aug 06 2018 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-40
+- Add an ability to disable "hypervisor" /proc/cpuinfo flag check.
 
-* Thu Jul 26 2018 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-29.9
+* Fri Jul 27 2018 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-39
+- Provide %attr for the ghosted /lib/firmware/intel-ucode.
+
+* Thu Jul 26 2018 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-38
 - Remove model name blacklists from caveats configuration files.
+- Resolves: #1596627
 
-* Tue Jul 24 2018 Eugene Syromiatnikov <esyr@redhat.com> - 2.1-29.8
+* Wed Jul 25 2018 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-37
 - Add model name blacklist infrastructure.
 - Store Intel ucode files in /usr/share/microcode_ctl; do not populate them
   in a virtualised environment.
-- Resolves: #1576334
+- Resolves: #1596627
 
-* Tue Jul 17 2018 Eugene Syromiatnikov <esyr@redhat.com> - 2.1-29.7
+* Fri Jul 20 2018 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-35
+- Add intel-microcode2ucode back
+- Resolves: #1574582
+
+* Fri Jul 20 2018 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-34
+- Update to upstream 2.1-18. Intel CPU microcode update to 20180703.
 - Add infrastructure for handling kernel-version-dependant microcode.
-- Resolves: #1576334
+- Resolves: #1574582
 
-* Mon Jul 16 2018 Eugene Syromiatnikov <esyr@redhat.com> - 2.1-29.4
-- Intel CPU microcode update to 20180703.
-- Resolves: #1573456
-
-* Wed Jun 13 2018 Petr Oros <poros@redhat.com> - 2.1-29.3
-- Fix: Operation not permitted when installing microcode_ctl
+* Wed Jun 13 2018 Petr Oros <poros@redhat.com> - 2.1-33
 - CVE-2018-3639 hw: cpu: speculative store bypass
-- Resolves: #1573456
+- Resolves: #1495071
 
-* Tue May 15 2018 Petr Oros <poros@redhat.com> - 2.1-29.2
+* Mon Jun 11 2018 Petr Oros <poros@redhat.com> - 2.1-32
+- Fix: Operation not permitted when installing microcode_ctl
+- Resolves: #1584247
+
+* Tue May 15 2018 Petr Oros <poros@redhat.com> - 2.1-31
 - Update disclaimer text
-- Resolves: #1575570
+- Resolves: #1574574
 
-* Mon May 7 2018 Petr Oros <poros@redhat.com> - 2.1-29.1
+* Mon May 7 2018 Petr Oros <poros@redhat.com> - 2.1-30
 - Intel CPU microcode update to 20180425.
-- Resolves: #1575570
+- Resolves: #1574574
 
 * Fri Jan 12 2018 Petr Oros <poros@redhat.com> - 2.1-29
 - Revert Microcode from Intel for Side Channel attack

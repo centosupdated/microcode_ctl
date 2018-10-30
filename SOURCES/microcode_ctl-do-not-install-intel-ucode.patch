@@ -1,9 +1,9 @@
-Index: microcode_ctl-2.1-14/Makefile
+Index: microcode_ctl-2.1-18/Makefile
 ===================================================================
---- microcode_ctl-2.1-14.orig/Makefile	2018-08-29 04:23:03.368699515 +0200
-+++ microcode_ctl-2.1-14/Makefile	2018-08-29 04:24:00.498140839 +0200
+--- microcode_ctl-2.1-18.orig/Makefile	2018-08-16 04:48:33.466867302 +0200
++++ microcode_ctl-2.1-18/Makefile	2018-08-16 04:55:46.140598645 +0200
 @@ -29,14 +29,13 @@
- 	tar -xf $(MICROCODE_INTEL)
+ 	$(CC) $(CFLAGS) -o $(PROGRAM) intel-microcode2ucode.c
  
  clean:
 -	rm -rf $(PROGRAM) intel-ucode

@@ -6,7 +6,7 @@ Index: microcode_ctl-2.1-18/Makefile
  # 2 of the License, or (at your option) any later version.
  
  PROGRAM         = intel-microcode2ucode
--MICROCODE_INTEL = microcode-20171117.tgz
+-MICROCODE_INTEL = microcode-20180703.tgz
 +MICROCODE_INTEL = microcode-20180807a.tgz
  
  INS             = install
