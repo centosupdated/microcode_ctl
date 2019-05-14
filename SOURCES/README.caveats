@@ -1,21 +1,23 @@
-The microcode_ctl package shipped with RHEL contains provisions for the issues
-with microcode loading on the old kernels.  While those provisions are expected
+The microcode_ctl package shipped with RHEL contains provisions for issues with
+microcode loading on the old kernels.  While those provisions are expected
 to suit most users, several knobs are provided in order to provide ability
 to override the default behaviour.
 
 
 General behaviour
 =================
-In RHEL 7, there are currently two main handlers for microcode update:
+In RHEL 7, there are currently two main handlers for CPU microcode update:
  * Early microcode update. It uses GenuineIntel.bin or AuthenticAMD.bin file
    placed at the beginning of an initramfs image
-   (/boot/initramfs-KERNEL_VERSION.img) in order to update CPU microcode and
-   is performed very early during the boot process (if the relevant microcode
-   file is available).
+   (/boot/initramfs-KERNEL_VERSION.img, where "KERNEL_VERSION" is a kernel
+   version in the same format as provided by "uname -r") as a source
+   of microcode data, and is performed very early during the boot process
+   (if the relevant microcode file is available in the aforementioned file).
  * On-demand (late) microcode update. It can be triggered by writing "1" to
    /sys/devices/system/cpu/microcode/reload file (provided my the "microcode"
-   module). It loads microcode from a file present in one of the following
-   directories:
+   module). It relies on request_firmware infrastructure, which searches (and
+   loads, if found) microcode from a file present in one of the following
+   directories (in the search order):
        /lib/firmware/updates/KERNEL_VERSION/
        /lib/firmware/updates/
        /lib/firmware/KERNEL_VERSION/
@@ -38,33 +40,41 @@ zero-filled.
 
 The early microcode is placed into initramfs image by the "dracut" script, which
 scans the aforementioned subdirectories of the configured list of firmware
-directories (by default it consists of two directories in RHEL 7,
+directories (by default, the list consists of two directories in RHEL 7,
 "/lib/firmware/updates" and "/lib/firmware").
 
-In RHEL 7, AMD microcode is shipped as a part of the linux-firmware package,
+In RHEL 7, AMD CPU microcode is shipped as a part of the linux-firmware package,
 and Intel microcode is shipped as a part of the microcode_ctl package.
 
 The microcode_ctl package currently includes the following:
- * Intel microcode files, placed in /usr/share/microcode_ctl directory;
- * A dracut configuration file, /usr/lib/dracut/dracut.conf.d/01-microcode.conf,
-   that enables inclusion of early microcode to the generated initramfs
-   in dracut;
+ * Intel CPU microcode files, placed in /usr/share/microcode_ctl/intel-ucode
+   directory (currently there are none);
  * A dracut module, /usr/lib/dracut/modules.d/99microcode_ctl-fw_dir_override,
    that controls which additional firmware directories will be added to dracut's
    default configuration;
+ * A dracut configuration file, /usr/lib/dracut/dracut.conf.d/01-microcode.conf,
+   that enables inclusion of early microcode to the generated initramfs
+   in dracut;
+ * A dracut configuration file,
+   /usr/lib/dracut/dracut.conf.d/99-microcode-override.conf, that provides a way
+   to quickly disable 99microcode_ctl-fw_dir-override dracut module;
  * A systemd service file, microcode.service, that triggers microcode reload
    late during boot;
- * A set of directories in /usr/share/microcode_ctl/ucode_with_caveats, that
-   contain configuration and related data for various caveats related
-   to microcode;
+ * A set of directories in /usr/share/microcode_ctl/ucode_with_caveats, each
+   of which contains configuration and related data for various caveats related
+   to microcode:
+   * readme - description of caveat and related information,
+   * config - caveat configuration file, with syntax as described in "Caveat
+     configuration" section below,
+   * intel-ucode - directory containing microcode files related to the caveat;
  * A set of support scripts, placed in /usr/libexec/microcode_ctl:
    * "check_caveats" is an utility script that performs checks of the target
      kernel (and running CPU) in accordance with caveat configuration files
-     in ucode_with_caveats directory and reports whether it passes them or not;
+     in ucode_with_caveats directory and reports whether it passes them or not,
    * "reload_microcode" is a script that is called by microcode.service and
      triggers microcode reloading (by writing "1" to
      /sys/devices/system/cpu/microcode/reload) if the running kernel passes
-     check_caveats checks.
+     check_caveats checks,
    * "update_ucode" is a script that populates symlinks to microcode files
      in /lib/firmware, so it can be picked up by relevant kernels for the late
      microcode loading.
@@ -169,10 +179,13 @@ Options:
   -v - verbose output.
 
 Environment:
-  MC_CAVEATS_DATA_DIR - directory that contains caveats configurations
+  MC_CAVEATS_DATA_DIR - directory that contains caveats configurations,
+                        "/usr/share/microcode_ctl/ucode_with_caveats"
+			by default.
   FW_DIR - directory containing firmware files (per-kernel configuration
-           overrides are checked there)
-  CFG_DIR - directory containing global caveats overrides.
+           overrides are checked there), "/lib/firmware" by default.
+  CFG_DIR - directory containing global caveats overrides,
+            "/etc/microcode_ctl/ucode_with_caveats" by default.
 
 Output:
   Script returns information about caveats check results. Output has a format
@@ -312,11 +325,16 @@ reload_microcode script
 -----------------------
 "reload_microcode" is a script that is called by microcode.service and
 triggers late microcode reloading (by writing "1" to
-/sys/devices/system/cpu/microcode/reload) if the running kernel passes
-check_caveats checks that applicable to the current CPU model.
+/sys/devices/system/cpu/microcode/reload) if the following check are passed:
+ * the microcode update performed not in a virtualised environment;
+ * running kernel passes "check_caveats" checks that applicable to the current
+   CPU model.
 
-The script checks /proc/cpuinfo for the presence of "hypervisor" flag
-and avoids triggering microcode update if it is there.
+For a virtualised environment check, the script searches the "/proc/cpuinfo"
+file for presence of the "hypervisor" flag among CPU features (it corresponds
+to a CPUID feature bit set by hypervisors in order to inform that the kernel
+operates inside a virtual machine).  This check can be overridden and skipped
+by creation of a file "/etc/microcode_ctl/ignore-hypervisor-flag".
 
 The script has no options and always returns 0.
 
@@ -329,8 +347,8 @@ to skip "hypervisor" flag check.
 ---------------------------------------------
 This dracut module injects directories with microcode files for caveats
 that pass "early" check_caveats check (with "-e" flag). In addition
-to check_caveats overrides, the following abilities to control module behaviour
-are present:
+to "check_caveats" overrides, the following abilities to control module's
+behaviour are present:
  * Presence of one of the following files:
    - /etc/microcode_ctl/ucode_with_caveats/skip-host-only-check
    - /etc/microcode_ctl/ucode_with_caveats/skip-host-only-check-$cfg
@@ -340,17 +358,21 @@ are present:
    directory name) allows skipping matching of microcode file name when dracut's
    Host-Only mode is enabled.
 
-When caveats_check succeeds, caveats directory (and not
-/lib/firmware/KERNEL_VERSION) is added to the list of firmware search
-directories.  It is done so in order to enable independent caveat enablement
-for the initramfs image.
+When caveats_check succeeds, caveats directory (not its possibly populated
+version for late microcode update: "/lib/firmware/KERNEL_VERSION";
+it is done so in order
+to have ability to configure list of caveats enabled for early and late
+microcode update, independently) is added to dracut's list of firmware search
+directories.
 
 The module can be disabled by running dracut with
-"-o microcode_ctl-fw_dir_override" (for one-time exclusion) or by creating
-a file *.conf inside /usr/lib/dracut/dracut.conf.d that contains
-"omit_dracutmodules+=' microcode_ctl-fw_dir_override '" in order to disable
-it permanently.  See dracut(8), section "Omitting dracut Modules", and
-dracut.conf(5), variable "omit_dracutmodules" for additional information.
+"-o microcode_ctl-fw_dir_override" (for one-time exclusion), or it can
+be disabled permanently by uncommenting string
+"omit_dracutmodules+=' microcode_ctl-fw_dir_override '" in
+/usr/lib/dracut/dracut.conf.d/99-microcode-override.conf configuration file.
+
+See dracut(8), section "Omitting dracut Modules", and dracut.conf(5), variable
+"omit_dracutmodules" for additional information.
 
 
 Caveats
@@ -358,16 +380,25 @@ Caveats
 
 Intel Broadwell-EP/EX ("BDX-ML B/M/R0") caveat
 ----------------------------------------------
-The microcode for Intel Broadwell-EP/EX (BDX-ML B/M/R0, family 6, model 79,
-stepping 1) processors requires a kernel with specific commits present,
-otherwise it might result in unexpected system behaviour.
+Microcode update process on Intel Broadwell-EP/EX CPUs (BDX-ML B/M/R0,
+family 6, model 79, stepping 1) has issues that lead to system instability.
+A series of changes for the Linux kernel has been developed in order to work
+around those issues; however, as it turned out, some systems have issues even
+when a microcode update performed on a kernel that contains those changes.
+As a result, microcode update for this CPU model is disabled by default;
+the microcode file, however, is still shipped as a part of microcode_ctl
+package and can be used for performing a microcode update if it is enforced
+via the aforementioned overridden. (See sections "check_caveats script"
+and "reload_microcode script" for details).
 
 Affected microcode: intel-ucode/06-4f-01.
 
 Mitigation: late microcode loading is disabled for the affected CPU model.
 
-Minimum versions of kernel RPM that contain the fix:
- - RHEL 7.6:  3.10.0-894
+Minimum versions of the kernel package that contain the aforementioned patch
+series:
+ - Upstream/RHEL 8: 4.17.0
+ - RHEL 7.6 onwards:  3.10.0-894
  - RHEL 7.5:  3.10.0-862.6.1
  - RHEL 7.4:  3.10.0-693.35.1
  - RHEL 7.3:  3.10.0-514.52.1
@@ -381,18 +412,33 @@ Minimum versions of kernel RPM that contain the fix:
 
 Early microcode load inside a virtual machine
 ---------------------------------------------
-RHEL 7 kernel supports early microcode load from cpio archive placed
-at the beginning of initramfs image.  However, when early microcode loading
-is attempted inside some virtualised environments, that may result
-in unexpected system behaviour.
+RHEL 7 kernel supports performing microcode update during early boot stage
+from a cpio archive placed at the beginning of the initramfs image.  However,
+when an early microcode update is attempted inside some virtualised
+environments, that may result in unexpected system behaviour.
 
 Affected microcode: all.
 
 Mitigation: early microcode loading is disabled for all CPU models.
 
 Minimum versions of kernel RPM that contain the fix:
- - RHEL 7.6: 3.10.0-930
+ - Upstream/RHEL 8: 4.10.0
+ - RHEL 7.6 onwards: 3.10.0-930
  - RHEL 7.5: 3.10.0-862.14.1
  - RHEL 7.4: 3.10.0-693.38.1
  - RHEL 7.3: 3.10.0-514.57.1
  - RHEL 7.2; 3.10.0-327.73.1
+
+
+Additional information
+======================
+
+Information regarding microcode versions required for mitigating specific
+side-channel cache attacks is available in the following knowledge base
+articles:
+ * CVE-2017-5715 ("Spectre"):
+   https://access.redhat.com/articles/3436091
+ * CVE-2018-3639 ("Speculative Store Bypass"):
+   https://access.redhat.com/articles/3540901
+ * CVE-2018-3620, CVE-2018-3646 ("L1 Terminal Fault Attack"):
+   https://access.redhat.com/articles/3562741

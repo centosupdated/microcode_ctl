@@ -1,6 +1,6 @@
 %define upstream_version 2.1-18
-%define intel_ucode_version 20180807a
-%define intel_ucode_file_id 28087
+%define intel_ucode_version 20190507_Public_DEMO
+%define intel_ucode_file_id 28727
 %define microcode_ctl_libexec %{_libexecdir}/microcode_ctl
 %define update_ucode %{microcode_ctl_libexec}/update_ucode
 %define check_caveats %{microcode_ctl_libexec}/check_caveats
@@ -11,13 +11,14 @@
 Summary:        Tool to transform and deploy CPU microcode update for x86.
 Name:           microcode_ctl
 Version:        2.1
-Release:        47%{?dist}
+Release:        47.2%{?dist}
 Epoch:          2
 Group:          System Environment/Base
 License:        GPLv2+ and Redistributable, no modification permitted
 URL:            https://pagure.io/microcode_ctl
 Source0:        https://releases.pagure.org/microcode_ctl/%{name}-%{upstream_version}.tar.xz
-Source1:        https://downloadmirror.intel.com/%{intel_ucode_file_id}/eng/microcode-%{intel_ucode_version}.tgz
+#Source1:        https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files/archive/microcode-%{intel_ucode_version}.tar.gz
+Source1:        microcode-%{intel_ucode_version}.tar.gz
 
 Source2:        microcode.service
 
@@ -29,6 +30,8 @@ Source6:        check_caveats
 Source7:        reload_microcode
 Source8:        disclaimer
 
+Source9:        99-microcode-override.conf
+
 Source10:       06-4f-01_readme
 Source11:       06-4f-01_config
 
@@ -38,11 +41,14 @@ Source21:       intel_config
 Source30:       README.caveats
 Source31:       %{i_m2u_man}.in
 
+Source100:      gen_provides.sh
+
 Patch1:         microcode_ctl-do-not-merge-ucode-with-caveats.patch
 Patch2:         microcode_ctl-revert-intel-microcode2ucode-removal.patch
 Patch3:         microcode_ctl-use-microcode-%{intel_ucode_version}-tgz.patch
 Patch4:         microcode_ctl-do-not-install-intel-ucode.patch
 Patch5:         microcode_ctl-intel-microcode2ucode-buf-handling.patch
+Patch6:         microcode_ctl-ignore-first-directory-level-in-archive.patch
 
 Buildroot:      %{_tmppath}/%{name}-%{version}-root
 ExclusiveArch:  %{ix86} x86_64
@@ -51,6 +57,9 @@ Requires(post): systemd
 Requires(preun): systemd
 Requires(postun): systemd
 Requires(posttrans): kernel
+
+%global _use_internal_dependency_generator 0
+%define __find_provides "%{SOURCE100}"
 
 %description
 The microcode_ctl utility is a companion to the microcode driver written
@@ -65,8 +74,8 @@ back to the old microcode.
 %patch1 -p1
 %patch2 -p1
 
-# Use microcode-20180807a.tgz instead of microcode-20180703.tgz bundled with
-# upstream microcode_ctl-2.1-18.
+# Use the latest archive instead of microcode-20180703.tgz bundled
+# with upstream microcode_ctl-2.1-18.
 cp "%{SOURCE1}" .
 %patch3 -p1
 
@@ -74,6 +83,10 @@ cp "%{SOURCE1}" .
 %patch4 -p1
 
 %patch5 -p1
+
+# The archive published on github has an additional top-level directory,
+# strip it.
+%patch6 -p1
 
 %build
 make CFLAGS="$RPM_OPT_FLAGS" %{?_smp_mflags}
@@ -85,11 +98,19 @@ make CFLAGS="$RPM_OPT_FLAGS" %{?_smp_mflags}
 #find intel-ucode -type f | sed 's/^/%%ghost \/lib\/firmware\//' > ghost_list
 touch ghost_list
 
-tar xf microcode-%{intel_ucode_version}.tgz ./intel-ucode-with-caveats ./license
+tar xf "%{SOURCE1}" --wildcards --strip-components=1 \
+	\*/license \*/releasenote
+
+# In the 20190507 release, 06-4f-01 ucode has been moved back into intel-ucode;
+# reverting it, as it is still considered unsafe:
+#   https://bugzilla.redhat.com/show_bug.cgi?id=1623630
+#   https://bugzilla.redhat.com/show_bug.cgi?id=1646383
+mkdir intel-ucode-with-caveats
+mv intel-ucode/06-4f-01 intel-ucode-with-caveats/
 
 # man page
 sed "%{SOURCE31}" \
-	-e "s/@DATE@/2018-08-28/g" \
+	-e "s/@DATE@/2019-05-09/g" \
 	-e "s/@VERSION@/%{version}-%{release}/g" \
 	-e "s|@MICROCODE_URL@|https://downloadcenter.intel.com/download/%{intel_ucode_file_id}|g" > "%{i_m2u_man}"
 
@@ -100,7 +121,8 @@ make DESTDIR=%{buildroot} PREFIX=%{_prefix} INSDIR=/usr/sbin MICDIR=/usr/share/m
 mkdir -p %{buildroot}%{dracutlibdir}/dracut.conf.d
 mkdir -p %{buildroot}%{_unitdir}
 install -m 644 %{SOURCE2} -t %{buildroot}%{_unitdir}
-install -m 644 %{SOURCE3} -t %{buildroot}%{dracutlibdir}/dracut.conf.d
+install -m 644 %{SOURCE3} %{SOURCE9} \
+	-t %{buildroot}%{dracutlibdir}/dracut.conf.d
 install -m 644 %{SOURCE8} %{buildroot}/usr/share/doc/microcode_ctl/disclaimer
 
 mkdir -p "%{buildroot}%{dracutlibdir}/modules.d/99microcode_ctl-fw_dir_override"
@@ -119,6 +141,9 @@ install -m 644 %{SOURCE30} -t %{buildroot}/usr/share/doc/microcode_ctl/
 # Provide Intel microcode license, as it requires so
 install -m 644 license %{buildroot}/usr/share/doc/microcode_ctl/LICENSE.intel-ucode
 
+# Provide release notes for Intel microcode
+install -m 644 releasenote %{buildroot}/usr/share/doc/microcode_ctl/RELEASE_NOTES.intel-ucode
+
 # Handle ucode with caveats
 mkdir -p "%{buildroot}/usr/share/microcode_ctl/ucode_with_caveats/intel-06-4f-01/intel-ucode"
 install -m 644 intel-ucode-with-caveats/06-4f-01 \
@@ -135,6 +160,11 @@ install -m 644 %{SOURCE20} \
 	%{buildroot}/usr/share/microcode_ctl/ucode_with_caveats/intel/readme
 install -m 644 %{SOURCE21} \
 	%{buildroot}/usr/share/microcode_ctl/ucode_with_caveats/intel/config
+
+# Install caveat readme files to doc
+mkdir -p "%{buildroot}/usr/share/doc/microcode_ctl/caveats"
+install -m 644 "%{SOURCE10}" "%{SOURCE20}" \
+	-t "%{buildroot}/usr/share/doc/microcode_ctl/caveats/"
 
 # Man page
 install -m 755 -d %{buildroot}/%{_mandir}/man8/
@@ -188,16 +218,16 @@ ls /usr/share/microcode_ctl/ucode_with_caveats |
 %postun
 %systemd_postun microcode.service
 
+ls /usr/share/microcode_ctl/intel-ucode 2> /dev/null |
+	sort > "%{_localstatedir}/lib/rpm-state/microcode_ctl_un_intel-ucode_after"
+comm -23 \
+	"%{_localstatedir}/lib/rpm-state/microcode_ctl_un_intel-ucode" \
+	"%{_localstatedir}/lib/rpm-state/microcode_ctl_un_intel-ucode_after" \
+	> "%{_localstatedir}/lib/rpm-state/microcode_ctl_un_intel-ucode_diff"
+
 if [ -e "%{update_ucode}" ]; then
-	ls /usr/share/microcode_ctl/intel-ucode 2> /dev/null |
-		sort > "%{_localstatedir}/lib/rpm-state/microcode_ctl_un_intel-ucode_after"
 	ls /usr/share/microcode_ctl/ucode_with_caveats 2> /dev/null |
 		sort > "%{_localstatedir}/lib/rpm-state/microcode_ctl_un_ucode_caveats_after"
-
-	comm -23 \
-		"%{_localstatedir}/lib/rpm-state/microcode_ctl_un_intel-ucode" \
-		"%{_localstatedir}/lib/rpm-state/microcode_ctl_un_intel-ucode_after" \
-		> "%{_localstatedir}/lib/rpm-state/microcode_ctl_un_intel-ucode_diff"
 
 	comm -23 \
 		"%{_localstatedir}/lib/rpm-state/microcode_ctl_un_ucode_caveats" \
@@ -208,10 +238,7 @@ if [ -e "%{update_ucode}" ]; then
 		"%{_localstatedir}/lib/rpm-state/microcode_ctl_un_intel-ucode_diff" \
 		"%{_localstatedir}/lib/rpm-state/microcode_ctl_un_ucode_caveats_diff" || exit 0
 
-	rm -f "%{_localstatedir}/lib/rpm-state/microcode_ctl_un_intel-ucode_after"
 	rm -f "%{_localstatedir}/lib/rpm-state/microcode_ctl_un_ucode_caveats_after"
-
-	rm -f "%{_localstatedir}/lib/rpm-state/microcode_ctl_un_intel-ucode_diff"
 	rm -f "%{_localstatedir}/lib/rpm-state/microcode_ctl_un_ucode_caveats_diff"
 else
 	while read -r f; do
@@ -232,9 +259,13 @@ else
 fi
 
 rm -f "%{_localstatedir}/lib/rpm-state/microcode_ctl_un_intel-ucode"
+rm -f "%{_localstatedir}/lib/rpm-state/microcode_ctl_un_intel-ucode_after"
+rm -f "%{_localstatedir}/lib/rpm-state/microcode_ctl_un_intel-ucode_diff"
+
 rm -f "%{_localstatedir}/lib/rpm-state/microcode_ctl_un_ucode_caveats"
 
 rm -f "%{_localstatedir}/lib/rpm-state/microcode_ctl_un_file_list"
+
 
 exit 0
 
@@ -254,13 +285,23 @@ rm -rf %{buildroot}
 %{microcode_ctl_libexec}
 /usr/share/microcode_ctl
 %{dracutlibdir}/modules.d/99microcode_ctl-fw_dir_override
-%config(noreplace) %{dracutlibdir}/dracut.conf.d/01-microcode.conf
+%config(noreplace) %{dracutlibdir}/dracut.conf.d/*
 %{_unitdir}/microcode.service
 %doc /usr/share/doc/microcode_ctl/*
 %{_mandir}/man8/*
 
 
 %changelog
+* Fri May 10 2019 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-47.2
+- Intel CPU microcode update to 20190507_Public_DEMO.
+- Resolves: #1704374.
+
+* Fri May 10 2019 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-47.1
+- Intel CPU microcode update to 20190312.
+- Add "Provides:" tags generation.
+- Fix %postun script.
+- Resolves: #1704374.
+
 * Wed Sep 05 2018 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-47
 - Add 7.3.z kernel version to kernel_early configuration.
 
