@@ -105,7 +105,7 @@ install() {
 				ucode_dir="intel-ucode"
 				;;
 			AMD)
-				ucode_dir="and-ucode"
+				ucode_dir="amd-ucode"
 				;;
 			*)
 				dinfo "    microcode_ctl: unknown CPU" \
@@ -144,8 +144,18 @@ install() {
 		      "version \"$kernel\" passed, adding" \
 		      "\"$DATA_DIR/$i\" to fw_dir variable"
 		fw_dir="$DATA_DIR/$i $fw_dir"
+
+	# The list of directories is reverse-sorted in order to preserve the
+	# "last wins" policy in case of presence of multiple microcode
+	# revisions.
+	#
+	# In case of hostonly == 0, all microcode revisions will be included,
+	# but since the microcode search is done with the "first wins" policy
+	# by the (early) microcode loading code, the correct microcode revision
+	# still has to be picked.
 	done <<-EOF
-	$(find "$DATA_DIR" -maxdepth 1 -mindepth 1 -type d -printf "%f/")
+	$(find "$DATA_DIR" -maxdepth 1 -mindepth 1 -type d -printf "%f/" \
+		| sort -r)
 	EOF
 
 	dinfo "    microcode_ctl: final fw_dir: \"${fw_dir}\""

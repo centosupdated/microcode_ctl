@@ -164,7 +164,7 @@ while :; do
 		debug "  Creating symlinks in ${FW_DIR}/${INTEL_UCODE_DIR}"
 		$cmd mkdir -p $verbose_opt "${FW_DIR}/${INTEL_UCODE_DIR}"
 		$cmd find "${MC_DIR}/${INTEL_UCODE_DIR}" -maxdepth 1 -mindepth 1 \
-			-type f -exec bash -c 'ln -s '"$verbose_opt"' '\''{}'\'' \
+			-type f -exec bash -c 'ln -fs '"$verbose_opt"' '\''{}'\'' \
 				"'"${FW_DIR}/${INTEL_UCODE_DIR}/"'$(basename '\''{}'\'')"' \;
 		;;
 	esac
@@ -272,7 +272,7 @@ fi | while read -r i; do
 				debug "      Adding \"$FW_DIR/$k/$path\""
 				$cmd mkdir -p $verbose_opt \
 					"$(dirname "$FW_DIR/$k/$path")"
-				$cmd ln -s $verbose_opt "$DATA_DIR/$i/$path" \
+				$cmd ln -fs $verbose_opt "$DATA_DIR/$i/$path" \
 					"$FW_DIR/$k/$path"
 			done
 

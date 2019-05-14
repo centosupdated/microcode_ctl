@@ -395,7 +395,7 @@ Mitigation: late microcode loading is disabled for the affected CPU model.
 Minimum versions of the kernel package that contain the aforementioned patch
 series:
  - Upstream/RHEL 8: 4.17.0
- - RHEL 7.6:  3.10.0-894
+ - RHEL 7.6 onwards:  3.10.0-894
  - RHEL 7.5:  3.10.0-862.6.1
  - RHEL 7.4:  3.10.0-693.35.1
  - RHEL 7.3:  3.10.0-514.52.1
@@ -409,11 +409,10 @@ series:
 
 Early microcode load inside a virtual machine
 ---------------------------------------------
-RHEL 8 (and RHEL 7 before that) kernel supports performing microcode update
-during early boot stage from a cpio archive placed at the beginning
-of the initramfs image.  However, when an early microcode update is attempted
-inside some virtualised environments, that may result in unexpected system
-behaviour.
+RHEL 8 kernel supports performing microcode update during early boot stage
+from a cpio archive placed at the beginning of the initramfs image.  However,
+when an early microcode update is attempted inside some virtualised
+environments, that may result in unexpected system behaviour.
 
 Affected microcode: all.
 
@@ -421,7 +420,7 @@ Mitigation: early microcode loading is disabled for all CPU models.
 
 Minimum versions of kernel RPM that contain the fix:
  - Upstream/RHEL 8: 4.10.0
- - RHEL 7.6: 3.10.0-930
+ - RHEL 7.6 onwards: 3.10.0-930
  - RHEL 7.5: 3.10.0-862.14.1
  - RHEL 7.4: 3.10.0-693.38.1
  - RHEL 7.3: 3.10.0-514.57.1
@@ -438,5 +437,5 @@ articles:
    https://access.redhat.com/articles/3436091
  * CVE-2018-3639 ("Speculative Store Bypass"):
    https://access.redhat.com/articles/3540901
- * CVE-2018-3620, CVE-2018-3646 ("L! Terminal Fault Attack"):
+ * CVE-2018-3620, CVE-2018-3646 ("L1 Terminal Fault Attack"):
    https://access.redhat.com/articles/3562741

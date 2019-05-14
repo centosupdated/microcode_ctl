@@ -7,7 +7,7 @@ initramfs is generated for the kernel version that properly handles early
 microcode inside a virtual machine (i.e. do not attempts yo load it).
 The versions of the kernel package that properly handle early microcode load
 inside a virtual machine are as follows:
- * RHEL 7.6: kernel-3.10.0-930 or newer;
+ * RHEL 7.6 onwards: kernel-3.10.0-930 or newer;
  * RHEL 7.5: kernel-3.10.0-862.14.1 or newer;
  * RHEL 7.4: kernel-3.10.0-693.38.1 or newer;
  * RHEL 7.3: kernel-3.10.0-514.57.1 or newer;

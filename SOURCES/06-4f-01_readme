@@ -6,10 +6,10 @@ after a microcode update performed on a running system is still present even
 on a kernels that contain aforementioned changes.  As a result, microcode update
 for this CPU model has been disabled by default.
 
-For the reference, kernel versions for the respective RHEL 7 minor versions
+For the reference, kernel versions for the respective RHEL minor versions
 that contain the aforementioned changes, are listed below:
  * Upstream/RHEL 8: kernel-4.17.0 or newer;
- * RHEL 7.6: kernel-3.10.0-894 or newer;
+ * RHEL 7.6 onwards: kernel-3.10.0-894 or newer;
  * RHEL 7.5.z: kernel-3.10.0-862.6.1 or newer;
  * RHEL 7.4.z: kernel-3.10.0-693.35.1 or newer;
  * RHEL 7.3.z: kernel-3.10.0-514.52.1 or newer;

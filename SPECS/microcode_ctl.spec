@@ -1,5 +1,5 @@
-%define intel_ucode_version 20180807a
-%define intel_ucode_file_id 28087
+%define intel_ucode_version 20190507
+%define intel_ucode_file_id 28727
 %global debug_package %{nil}
 
 %define caveat_dir %{_datarootdir}/microcode_ctl/ucode_with_caveats
@@ -13,12 +13,13 @@
 
 Summary:        CPU microcode updates for Intel x86 processors
 Name:           microcode_ctl
-Version:        %{intel_ucode_version}
-Release:        2%{?dist}
+Version:        20180807a
+Release:        2.%{intel_ucode_version}.1%{?dist}
 Epoch:          4
 License:        CC0 and Redistributable, no modification permitted
 URL:            https://downloadcenter.intel.com/download/%{intel_ucode_file_id}/Linux-Processor-Microcode-Data-File
-Source0:        https://downloadmirror.intel.com/%{intel_ucode_file_id}/eng/microcode-%{intel_ucode_version}.tgz
+#Source0:        https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files/archive/microcode-%{intel_ucode_version}.tar.gz
+Source0:        microcode-%{intel_ucode_version}_Public_DEMO.tar.gz
 
 
 # systemd unit
@@ -48,6 +49,7 @@ Source101:      06-4f-01_config
 Source110:      intel_readme
 Source111:      intel_config
 
+Source200:      gen_provides.sh
 
 ExclusiveArch:  %{ix86} x86_64
 BuildRequires:  systemd-units
@@ -56,6 +58,8 @@ Requires(preun): systemd
 Requires(postun): systemd
 Requires(posttrans): kernel
 
+%global _use_internal_dependency_generator 0
+%define __find_provides "%{SOURCE200}"
 
 %description
 This package provides microcode update files for Intel x86 and x86_64 CPUs.
@@ -68,10 +72,16 @@ Package name "microcode_ctl" is historical, as the binary with the same name
 is no longer used for microcode upload and, as a result, no longer provided.
 
 %prep
-%setup -q -c %{name}-%{intel_ucode_version}
+%setup -n "Intel-Public-Microcode-%{intel_ucode_version}_Public_DEMO"
 
 %build
 :
+
+# In the 20190507 release, 06-4f-01 ucode has been moved back into intel-ucode;
+# reverting it, as it is still considered unsafe:
+#   https://bugzilla.redhat.com/show_bug.cgi?id=1646383
+mkdir intel-ucode-with-caveats
+mv intel-ucode/06-4f-01 intel-ucode-with-caveats/
 
 %install
 install -m 755 -d \
@@ -267,6 +277,13 @@ rm -rf %{buildroot}
 
 
 %changelog
+* Fri May 10 2019 Eugene Syromiatnikov <esyr@redhat.com> - 4:20180807a-2.20190507.1
+- Intel CPU microcode update to 20190507 (#1704339).
+
+* Fri May 10 2019 Eugene Syromiatnikov <esyr@redhat.com> 4:20180807a-2.20190312.1
+- Intel CPU microcode update to 20190312 (#1704339).
+- Add "Provides:" tags generation.
+
 * Tue Nov 06 2018 Eugene Syromiatnikov <esyr@redhat.com> 4:20180807a-2
 - Do not exit with error in %postin if disclaimer printing returned an error
   (#1647083).
