@@ -1,4 +1,4 @@
-%define intel_ucode_version 20190507
+%define intel_ucode_version 20190514a
 %define intel_ucode_file_id 28727
 %global debug_package %{nil}
 
@@ -14,12 +14,11 @@
 Summary:        CPU microcode updates for Intel x86 processors
 Name:           microcode_ctl
 Version:        20180807a
-Release:        2.%{intel_ucode_version}.1%{?dist}
+Release:        2.%{intel_ucode_version}.2%{?dist}
 Epoch:          4
 License:        CC0 and Redistributable, no modification permitted
 URL:            https://downloadcenter.intel.com/download/%{intel_ucode_file_id}/Linux-Processor-Microcode-Data-File
-#Source0:        https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files/archive/microcode-%{intel_ucode_version}.tar.gz
-Source0:        microcode-%{intel_ucode_version}_Public_DEMO.tar.gz
+Source0:        https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files/archive/microcode-%{intel_ucode_version}.tar.gz
 
 
 # systemd unit
@@ -36,7 +35,6 @@ Source31:       check_caveats
 Source32:       reload_microcode
 
 # docs
-Source40:       disclaimer
 Source41:       README.caveats
 
 ## Caveats
@@ -72,16 +70,10 @@ Package name "microcode_ctl" is historical, as the binary with the same name
 is no longer used for microcode upload and, as a result, no longer provided.
 
 %prep
-%setup -n "Intel-Public-Microcode-%{intel_ucode_version}_Public_DEMO"
+%setup -n "Intel-Linux-Processor-Microcode-Data-Files-microcode-%{intel_ucode_version}"
 
 %build
 :
-
-# In the 20190507 release, 06-4f-01 ucode has been moved back into intel-ucode;
-# reverting it, as it is still considered unsafe:
-#   https://bugzilla.redhat.com/show_bug.cgi?id=1646383
-mkdir intel-ucode-with-caveats
-mv intel-ucode/06-4f-01 intel-ucode-with-caveats/
 
 %install
 install -m 755 -d \
@@ -111,7 +103,7 @@ install "%{SOURCE30}" "%{SOURCE31}" "%{SOURCE32}" \
 ## Documentation
 install -m 755 -d "%{buildroot}/%{_pkgdocdir}/caveats"
 
-install "%{SOURCE40}" "%{SOURCE41}" \
+install "%{SOURCE41}" \
 	-m 644 -t "%{buildroot}/%{_pkgdocdir}/"
 
 # Provide Intel microcode license, as it requires so
@@ -152,15 +144,6 @@ install -m 644 "%{SOURCE111}" "%{intel_inst_dir}/config"
 %systemd_post microcode.service
 %{update_ucode}
 %{reload_microcode}
-
-# send the message to syslog, so it gets recorded on /var/log
-if [ -e /usr/bin/logger ]; then
-	/usr/bin/logger -p syslog.notice -t DISCLAIMER -f "%{_pkgdocdir}/disclaimer" || :
-fi
-# also paste it over dmesg (some customers drop dmesg messages while
-# others keep them into /var/log for the later case, we'll have the
-# disclaimer recorded twice into system logs.
-cat "%{_pkgdocdir}/disclaimer" > /dev/kmsg || :
 
 exit 0
 
@@ -277,6 +260,13 @@ rm -rf %{buildroot}
 
 
 %changelog
+* Sun Jun 02 2019 Eugene Syromiatnikov <esyr@redhat.com> - 4:20180807a-2.20190514a.2
+- Remove disclaimer, as it is not as important now to justify kmsg/log
+  pollution; its contents are partially adopted in README.caveats.
+
+* Mon May 20 2019 Eugene Syromiatnikov <esyr@redhat.com> - 4:20180807a-2.20190514a.1
+- Intel CPU microcode update to 20190514a (#1715334).
+
 * Fri May 10 2019 Eugene Syromiatnikov <esyr@redhat.com> - 4:20180807a-2.20190507.1
 - Intel CPU microcode update to 20190507 (#1704339).
 
