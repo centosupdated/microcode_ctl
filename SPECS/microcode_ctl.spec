@@ -1,4 +1,4 @@
-%define intel_ucode_version 20190514a
+%define intel_ucode_version 20190618
 %define intel_ucode_file_id 28727
 %global debug_package %{nil}
 
@@ -14,7 +14,7 @@
 Summary:        CPU microcode updates for Intel x86 processors
 Name:           microcode_ctl
 Version:        20180807a
-Release:        2.%{intel_ucode_version}.2%{?dist}
+Release:        2.%{intel_ucode_version}.1%{?dist}
 Epoch:          4
 License:        CC0 and Redistributable, no modification permitted
 URL:            https://downloadcenter.intel.com/download/%{intel_ucode_file_id}/Linux-Processor-Microcode-Data-File
@@ -260,6 +260,9 @@ rm -rf %{buildroot}
 
 
 %changelog
+* Wed Jun 19 2019 Eugene Syromiatnikov <esyr@redhat.com> - 4:20180807a-2.20190618.1
+- Intel CPU microcode update to 20190618 (#1719634).
+
 * Sun Jun 02 2019 Eugene Syromiatnikov <esyr@redhat.com> - 4:20180807a-2.20190514a.2
 - Remove disclaimer, as it is not as important now to justify kmsg/log
   pollution; its contents are partially adopted in README.caveats.
