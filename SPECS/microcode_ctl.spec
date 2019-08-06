@@ -11,7 +11,7 @@
 Summary:        Tool to transform and deploy CPU microcode update for x86.
 Name:           microcode_ctl
 Version:        2.1
-Release:        47.5%{?dist}
+Release:        53%{?dist}
 Epoch:          2
 Group:          System Environment/Base
 License:        GPLv2+ and Redistributable, no modification permitted
@@ -278,27 +278,29 @@ rm -rf %{buildroot}
 
 
 %changelog
-* Wed Jun 19 2019 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-47.5
+* Wed Jun 19 2019 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-53
 - Intel CPU microcode update to 20190618.
-- Resolves: #1722575.
+- Resolves: #1717241.
 
-* Sun Jun 02 2019 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-47.4
+* Sun Jun 02 2019 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-52
 - Remove disclaimer, as it is not as important now to justify kmsg/log
   pollution; its contents are partially adopted in README.caveats.
 
-* Wed May 29 2019 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-47.3
+* Mon May 20 2019 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-51
 - Intel CPU microcode update to 20190514a.
-- Resolves: #1714958.
+- Resolves: #1711941.
 
-* Fri May 10 2019 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-47.2
+* Thu May 09 2019 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-50
 - Intel CPU microcode update to 20190507_Public_DEMO.
-- Resolves: #1704374.
+- Resolves: #1697904.
 
-* Fri May 10 2019 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-47.1
+* Mon Apr 15 2019 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-49
 - Intel CPU microcode update to 20190312.
 - Add "Provides:" tags generation.
-- Fix %postun script.
-- Resolves: #1704374.
+- Resolves: #1697904.
+
+* Thu Sep 20 2018 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-48
+- Fix %postun script (#1628629)
 
 * Wed Sep 05 2018 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-47
 - Add 7.3.z kernel version to kernel_early configuration.
