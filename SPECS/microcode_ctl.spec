@@ -1,4 +1,4 @@
-%define intel_ucode_version 20190618
+%define intel_ucode_version 20190918
 %define intel_ucode_file_id 28727
 %global debug_package %{nil}
 
@@ -13,12 +13,15 @@
 
 Summary:        CPU microcode updates for Intel x86 processors
 Name:           microcode_ctl
-Version:        %{intel_ucode_version}
-Release:        1%{?dist}
+Version:        20190618
+Release:        1.%{intel_ucode_version}.2%{?dist}
 Epoch:          4
 License:        CC0 and Redistributable, no modification permitted
 URL:            https://downloadcenter.intel.com/download/%{intel_ucode_file_id}/Linux-Processor-Microcode-Data-File
 Source0:        https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files/archive/microcode-%{intel_ucode_version}.tar.gz
+
+# (Pre-MDS) revision 0x714 of 06-2d-07 microcode
+Source2:        https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files/raw/microcode-20190514/intel-ucode/06-2d-07
 
 
 # systemd unit
@@ -39,14 +42,28 @@ Source41:       README.caveats
 
 ## Caveats
 # BDW EP/EX
+# https://bugzilla.redhat.com/show_bug.cgi?id=1622180
+# https://bugzilla.redhat.com/show_bug.cgi?id=1623630
+# https://bugzilla.redhat.com/show_bug.cgi?id=1646383
 Source100:      06-4f-01_readme
 Source101:      06-4f-01_config
+Source102:      06-4f-01_disclaimer
 
 # Unsafe early MC update inside VM:
 # https://bugzilla.redhat.com/show_bug.cgi?id=1596627
 Source110:      intel_readme
 Source111:      intel_config
+Source112:      intel_disclaimer
 
+# SNB-EP (CPUID 0x206d7) post-MDS hangs
+# https://bugzilla.redhat.com/show_bug.cgi?id=1758382
+# https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files/issues/15
+Source120:      06-2d-07_readme
+Source121:      06-2d-07_config
+Source122:      06-2d-07_disclaimer
+
+
+# "Provides:" RPM tags generator
 Source200:      gen_provides.sh
 
 ExclusiveArch:  %{ix86} x86_64
@@ -73,6 +90,10 @@ is no longer used for microcode upload and, as a result, no longer provided.
 %setup -n "Intel-Linux-Processor-Microcode-Data-Files-microcode-%{intel_ucode_version}"
 
 %build
+# replacing SNB-EP (CPUID 0x206d7) microcode with pre-MDS version
+mv intel-ucode/06-2d-07 intel-ucode-with-caveats/
+cp "%{SOURCE2}" intel-ucode/
+
 :
 
 %install
@@ -103,18 +124,21 @@ install "%{SOURCE30}" "%{SOURCE31}" "%{SOURCE32}" \
 ## Documentation
 install -m 755 -d "%{buildroot}/%{_pkgdocdir}/caveats"
 
+# caveats readme
 install "%{SOURCE41}" \
 	-m 644 -t "%{buildroot}/%{_pkgdocdir}/"
 
 # Provide Intel microcode license, as it requires so
 install -m 644 license \
 	"%{buildroot}/%{_pkgdocdir}/LICENSE.intel-ucode"
+
+# Provide release notes for Intel microcode
 install -m 644 releasenote \
 	"%{buildroot}/%{_pkgdocdir}/RELEASE_NOTES.intel-ucode"
 
 # caveats
-install -m 644 "%{SOURCE100}" "%{SOURCE110}" \
-        -t "%{buildroot}/%{_pkgdocdir}/caveats/"
+install -m 644 "%{SOURCE100}" "%{SOURCE110}" "%{SOURCE120}" \
+	-t "%{buildroot}/%{_pkgdocdir}/caveats/"
 
 
 ## Caveat data
@@ -122,9 +146,10 @@ install -m 644 "%{SOURCE100}" "%{SOURCE110}" \
 # BDW caveat
 %define bdw_inst_dir %{buildroot}/%{caveat_dir}/intel-06-4f-01/
 install -m 755 -d "%{bdw_inst_dir}/intel-ucode"
-install -m 644 intel-ucode-with-caveats/* -t "%{bdw_inst_dir}/intel-ucode/"
+install -m 644 intel-ucode-with-caveats/06-4f-01 -t "%{bdw_inst_dir}/intel-ucode/"
 install -m 644 "%{SOURCE100}" "%{bdw_inst_dir}/readme"
 install -m 644 "%{SOURCE101}" "%{bdw_inst_dir}/config"
+install -m 644 "%{SOURCE102}" "%{bdw_inst_dir}/disclaimer"
 
 # Early update caveat
 %define intel_inst_dir %{buildroot}/%{caveat_dir}/intel/
@@ -132,18 +157,30 @@ install -m 755 -d "%{intel_inst_dir}/intel-ucode"
 install -m 644 intel-ucode/* -t "%{intel_inst_dir}/intel-ucode/"
 install -m 644 "%{SOURCE110}" "%{intel_inst_dir}/readme"
 install -m 644 "%{SOURCE111}" "%{intel_inst_dir}/config"
+install -m 644 "%{SOURCE112}" "%{intel_inst_dir}/disclaimer"
 
-
-## Cleanup
-#rm -f intel-ucode-with-caveats/06-4f-01
-#rmdir intel-ucode-with-caveats
-#rm -rf intel-ucode
+# SNB caveat
+%define snb_inst_dir %{buildroot}/%{caveat_dir}/intel-06-2d-07/
+install -m 755 -d "%{snb_inst_dir}/intel-ucode"
+install -m 644 intel-ucode-with-caveats/06-2d-07 -t "%{snb_inst_dir}/intel-ucode/"
+install -m 644 "%{SOURCE120}" "%{snb_inst_dir}/readme"
+install -m 644 "%{SOURCE121}" "%{snb_inst_dir}/config"
+install -m 644 "%{SOURCE122}" "%{snb_inst_dir}/disclaimer"
 
 
 %post
 %systemd_post microcode.service
 %{update_ucode}
 %{reload_microcode}
+
+# send the message to syslog, so it gets recorded on /var/log
+if [ -e /usr/bin/logger ]; then
+	%{check_caveats} -m -d | /usr/bin/logger -p syslog.notice -t DISCLAIMER
+fi
+# also paste it over dmesg (some customers drop dmesg messages while
+# others keep them into /var/log for the later case, we'll have the
+# disclaimer recorded twice into system logs.
+%{check_caveats} -m -d > /dev/kmsg
 
 exit 0
 
@@ -260,6 +297,14 @@ rm -rf %{buildroot}
 
 
 %changelog
+* Sun Oct 06 2019 Eugene Syromiatnikov <esyr@redhat.com> - 4:20190618-1.20190918.2
+- Do not update 06-2d-07 (SNB-E/EN/EP) to revision 0x718, use 0x714
+  by default.
+
+* Thu Sep 19 2019 Eugene Syromiatnikov <esyr@redhat.com> - 4:20190618-1.20190918.1
+- Intel CPU microcode update to 20190918 (#1758538).
+- Add new disclaimer, generated based on relevant caveats.
+
 * Wed Jun 19 2019 Eugene Syromiatnikov <esyr@redhat.com> - 4:20190618-1
 - Intel CPU microcode update to 20190618 (#1717240).
 
