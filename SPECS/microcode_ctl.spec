@@ -13,8 +13,8 @@
 
 Summary:        CPU microcode updates for Intel x86 processors
 Name:           microcode_ctl
-Version:        20180807a
-Release:        2.%{intel_ucode_version}.1%{?dist}
+Version:        %{intel_ucode_version}
+Release:        1%{?dist}
 Epoch:          4
 License:        CC0 and Redistributable, no modification permitted
 URL:            https://downloadcenter.intel.com/download/%{intel_ucode_file_id}/Linux-Processor-Microcode-Data-File
@@ -260,21 +260,21 @@ rm -rf %{buildroot}
 
 
 %changelog
-* Wed Jun 19 2019 Eugene Syromiatnikov <esyr@redhat.com> - 4:20180807a-2.20190618.1
-- Intel CPU microcode update to 20190618 (#1719634).
+* Wed Jun 19 2019 Eugene Syromiatnikov <esyr@redhat.com> - 4:20190618-1
+- Intel CPU microcode update to 20190618 (#1717240).
 
-* Sun Jun 02 2019 Eugene Syromiatnikov <esyr@redhat.com> - 4:20180807a-2.20190514a.2
+* Sun Jun 02 2019 Eugene Syromiatnikov <esyr@redhat.com> - 4:20190514a-2
 - Remove disclaimer, as it is not as important now to justify kmsg/log
   pollution; its contents are partially adopted in README.caveats.
 
-* Mon May 20 2019 Eugene Syromiatnikov <esyr@redhat.com> - 4:20180807a-2.20190514a.1
-- Intel CPU microcode update to 20190514a (#1715334).
+* Mon May 20 2019 Eugene Syromiatnikov <esyr@redhat.com> - 4:20190514a-1
+- Intel CPU microcode update to 20190514a (#1711940).
 
-* Fri May 10 2019 Eugene Syromiatnikov <esyr@redhat.com> - 4:20180807a-2.20190507.1
-- Intel CPU microcode update to 20190507 (#1704339).
+* Thu May 09 2019 Eugene Syromiatnikov <esyr@redhat.com> - 4:20190507-1
+- Intel CPU microcode update to 20190507 (#1697901).
 
-* Fri May 10 2019 Eugene Syromiatnikov <esyr@redhat.com> 4:20180807a-2.20190312.1
-- Intel CPU microcode update to 20190312 (#1704339).
+* Mon Apr 15 2019 Eugene Syromiatnikov <esyr@redhat.com> 4:20190312-1
+- Intel CPU microcode update to 20190312 (#1660320).
 - Add "Provides:" tags generation.
 
 * Tue Nov 06 2018 Eugene Syromiatnikov <esyr@redhat.com> 4:20180807a-2
