@@ -43,7 +43,8 @@ install() {
 		dinfo "    microcode_ctl: reset fw_dir to \"${fw_dir}\""
 	}
 
-	while read -d "/" -r i; do
+	fw_dir_add=""
+	while read -d $'\n' -r i; do
 		dinfo "    microcode_ctl: processing data directory " \
 		      "\"$DATA_DIR/$i\"..."
 
@@ -143,8 +144,12 @@ install() {
 		dinfo "      microcode_ctl: $i: caveats check for kernel" \
 		      "version \"$kernel\" passed, adding" \
 		      "\"$DATA_DIR/$i\" to fw_dir variable"
-		fw_dir="$DATA_DIR/$i $fw_dir"
 
+		if [ 0 -eq "$do_skip_host_only" ]; then
+			fw_dir_add="$DATA_DIR/$i "
+		else
+			fw_dir_add="$DATA_DIR/$i $fw_dir_add"
+		fi
 	# The list of directories is reverse-sorted in order to preserve the
 	# "last wins" policy in case of presence of multiple microcode
 	# revisions.
@@ -153,11 +158,20 @@ install() {
 	# but since the microcode search is done with the "first wins" policy
 	# by the (early) microcode loading code, the correct microcode revision
 	# still has to be picked.
+	#
+	# Note that dracut without patch [1] puts only the last directory
+	# in the early cpio; we try to address this by putting only the last
+	# matching caveat in the search path, but that workaround works only
+	# for host-only mode; non-host-only mode early cpio generation is still
+	# broken without that patch.
+	#
+	# [1] https://github.com/dracutdevs/dracut/commit/c44d2252bb4b
 	done <<-EOF
-	$(find "$DATA_DIR" -maxdepth 1 -mindepth 1 -type d -printf "%f/" \
-		| sort -r)
+	$(find "$DATA_DIR" -maxdepth 1 -mindepth 1 -type d -printf "%f\n" \
+		| LC_ALL=C sort)
 	EOF
 
+	fw_dir="${fw_dir_add}${fw_dir}"
 	dinfo "    microcode_ctl: final fw_dir: \"${fw_dir}\""
 }
 
