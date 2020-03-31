@@ -22,7 +22,7 @@
 Summary:        Tool to transform and deploy CPU microcode update for x86.
 Name:           microcode_ctl
 Version:        2.1
-Release:        53.7%{?dist}
+Release:        61%{?dist}
 Epoch:          2
 Group:          System Environment/Base
 License:        GPLv2+ and Redistributable, no modification permitted
@@ -373,11 +373,11 @@ rm -rf %{buildroot}
 
 
 %changelog
-* Mon Dec 02 2019 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-53.7
+* Wed Nov 20 2019 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-61
 - Do not update 06-55-04 (SKL-SP/W/X) to revision 0x2000065, use 0x2000064
   by default (#1774329).
 
-* Wed Nov 20 2019 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-53.6
+* Sat Nov 16 2019 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-60
 - Update Intel CPU microcode to microcode-20191115 release:
   - Update of 06-4e-03/0xc0 (SKL-U/Y D0) from revision 0xd4 up to 0xd6;
   - Update of 06-5e-03/0x36 (SKL-H/S/Xeon E3 R0/N0) from revision 0xd4
@@ -396,13 +396,13 @@ rm -rf %{buildroot}
   - Update of 06-9e-0d/0x22 (CFL-H/S R0) from revision 0xc6 up to 0xca;
   - Update of 06-a6-00/0x80 (CML-U 6+2 A0) from revision 0xc6 up to 0xca.
 
-* Wed Nov 20 2019 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-53.5
+* Fri Nov 15 2019 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-59
 - Update Intel CPU microcode to microcode-20191113 release:
   - Update of 06-9e-0c (CFL-H/S P0) microcode from revision 0xae up to 0xc6.
 - Drop 0001-releasenote-changes-summary-fixes.patch.
 
-* Wed Nov 20 2019 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-53.4
-- Package the publicy available microcode-20191112 release (#1773962):
+* Tue Nov 12 2019 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-58
+- Package the publicy available microcode-20191112 release (#1755025):
   - Addition of 06-4d-08/0x1 (AVN B0/C0) microcode at revision 0x12d;
   - Addition of 06-55-06/0xbf (CSL-SP B0) microcode at revision 0x400002c;
   - Addition of 06-7a-08/0x1 (GLK R0) microcode at revision 0x16;
@@ -417,10 +417,10 @@ rm -rf %{buildroot}
 - Correct the releasenote file (0001-releasenote-changes-summary-fixes.patch).
 - Update README.caveats with the link to the new Knowledge Base article.
 
-* Thu Nov 07 2019 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-53.3
+* Thu Nov 07 2019 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-57
 - Intel CPU microcode update to 20191112, addresses CVE-2017-5715,
-  CVE-2019-0117, CVE-2019-11135, CVE-2019-11139 (#1764050, #1764070, #1764949,
-  #1764969, #1764997, #1765401, #1765413, #1766438, #1766870, #1769889):
+  CVE-2019-0117, CVE-2019-11135, CVE-2019-11139 (#1755025, #1764058, #1764071,
+  #1764950, #1764970, #1764998, #1765402, #1765414, #1766439, #1766871):
   - Addition of 06-a6-00/0x80 (CML-U 6+2 A0) microcode at revision 0xc6;
   - Addition of 06-66-03/0x80 (CNL-U D0) microcode at revision 0x2a;
   - Addition of 06-55-03/0x97 (SKL-SP B1) microcode at revision 0x1000150;
@@ -443,17 +443,19 @@ rm -rf %{buildroot}
     to 0xc6;
   - Update of 06-9e-0b/0x02 (CFL-S B0) microcode from revision 0xb4 to 0xc6;
   - Update of 06-9e-0d/0x22 (CFL-H R0) microcode from revision 0xb8 to 0xc6.
-- Rework dracut hook to address dracut's early initramfs generation
-  behaviour.
 
-* Sun Oct 06 2019 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-53.2
+* Thu Oct 10 2019 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-56
+- Rework dracut hook to address dracut's early initramfs generation
+  behaviour (#1769413).
+
+* Sun Oct 06 2019 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-55
 - Do not update 06-2d-07 (SNB-E/EN/EP) to revision 0x718, use 0x714
   by default.
 
-* Thu Sep 19 2019 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-53.1
+* Thu Sep 19 2019 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-54
 - Intel CPU microcode update to 20190918.
 - Add new disclaimer, generated based on relevant caveats.
-- Resolves: #1758572.
+- Resolves: #1753541.
 
 * Wed Jun 19 2019 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-53
 - Intel CPU microcode update to 20190618.
