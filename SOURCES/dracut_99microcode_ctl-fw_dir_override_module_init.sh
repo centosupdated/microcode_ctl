@@ -118,8 +118,10 @@ install() {
 
 			# $path is a list of globs, so it needs special care
 			for p in $(printf "%s" "$path"); do
-				find "$DATA_DIR/$i" -path "$DATA_DIR/$i/$p" \
-					-print0 \
+				# "true" is due to sporadic SIGPIPE from find
+				# when "grep -q" exits early.
+				{ find "$DATA_DIR/$i" -path "$DATA_DIR/$i/$p" \
+					-print0; true; } \
 				    | grep -zFxq \
 					"$DATA_DIR/$i/$ucode_dir/$ucode" \
 				    || continue
