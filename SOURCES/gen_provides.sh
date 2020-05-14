@@ -31,11 +31,11 @@ for f in $(grep -E '/intel-ucode.*/[0-9a-f][0-9a-f]-[0-9a-f][0-9a-f]-[0-9a-f][0-
 		       date_y date_d date_m \
 		       cpuid cksum ldrver \
 		       pf_mask datasz totalsz <<- EOF
-		$(dd if="$f" bs=1 skip="$skip" count=36 status=none \
-			| hexdump -e '"" 1/4 "%u " 1/4 "%#x " \
-			                 1/2 "%04x " 1/1 "%02x " 1/1 "%02x " \
-					 1/4 "%08x " 1/4 "%x " 1/4 "%#x " \
-					 1/4 "%u " 1/4 "%u " 1/4 "%u" "\n"')
+		$(hexdump -s "$skip" -n 36 \
+			-e '"" 1/4 "%u " 1/4 "%#x " \
+		               1/2 "%04x " 1/1 "%02x " 1/1 "%02x " \
+			       1/4 "%08x " 1/4 "%x " 1/4 "%#x " \
+			       1/4 "%u " 1/4 "%u " 1/4 "%u" "\n"' "$f")
 		EOF
 
 		[ 0 != "$datasz" ] || datasz=2000
