@@ -621,19 +621,19 @@ for cfg in $(echo "${configs}"); do
 	# Note that the model filter check is done inside check_pci_config_val
 	# based on the 'mode=' parameter.
 	if [ -n "$cfg_pci" ]; then
-		pci_res=0
-		pci_line=
-		while read -r pci_line; do
-			[ -n "$pci_line" ] || continue
-			pci_res=$(check_pci_config_val "$pci_line" "$match_model")
-			[ "x$pci_res" = x0 ] || break
-		done <<- EOF
-		$cfg_pci
-		EOF
+		pci_line="$(printf "%s\n" "$cfg_pci" | while read -r pci_line; do
+				[ -n "$pci_line" ] || continue
+				pci_res=$(check_pci_config_val "$pci_line" \
+							       "$match_model")
+				[ 0 != "$pci_res" ] || continue
+				echo "$pci_res $pci_line"
+				break
+			done
+			echo "0 ")"
 
-		[ "x$pci_res" = x0 ] || {
-			debug "PCI configuration word check '$pci_line' " \
-			      "failed (with return code $pci_res)"
+		[ -z "${pci_line#* }" ] || {
+			debug "PCI configuration word check '${pci_line#* }'" \
+			      "failed (with return code ${pci_line%% *})"
 			fail
 			continue
 		}
