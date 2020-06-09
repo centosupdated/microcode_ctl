@@ -7,7 +7,7 @@ Index: microcode_ctl-2.1-18/Makefile
  
  PROGRAM         = intel-microcode2ucode
 -MICROCODE_INTEL = microcode-20180703.tgz
-+MICROCODE_INTEL = microcode-20191115.tar.gz
++MICROCODE_INTEL = microcode-20200602.tar.gz
  
  INS             = install
  CC              = gcc
