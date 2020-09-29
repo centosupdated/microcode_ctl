@@ -21,7 +21,7 @@
 Summary:        Tool to transform and deploy CPU microcode update for x86.
 Name:           microcode_ctl
 Version:        2.1
-Release:        61.10%{?dist}
+Release:        73%{?dist}
 Epoch:          2
 Group:          System Environment/Base
 License:        GPLv2+ and Redistributable, no modification permitted
@@ -517,30 +517,26 @@ rm -rf %{buildroot}
 
 
 %changelog
-* Thu Jun 18 2020 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-61.10
-- Update Intel CPU microcode to microcode-20200609 release (#1849058):
+* Mon Jun 15 2020 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-73
+- Update Intel CPU microcode to microcode-20200609 release (#1826589):
   - Fixed a typo in the release note file.
 
-* Thu Jun 18 2020 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-61.9
-- Enable 06-2d-07 (SNB-E/EN/EP) caveat by default (#1849065).
+* Mon Jun 15 2020 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-72
+- Enable 06-2d-07 (SNB-E/EN/EP) caveat by default (#1846023).
 
-* Thu Jun 18 2020 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-61.8
+* Mon Jun 15 2020 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-71
 - Enable 06-55-04 (SKL-X/W) caveat by default.
 
-* Thu Jun 18 2020 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-61.7
+* Sun Jun 14 2020 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-70
 - Do not update 06-4e-03 (SKL-U/Y) and 06-5e-03 (SKL-H/S/Xeon E3 v5) to revision
-  0xdc, use 0xd6 by default (#).
+  0xdc, use 0xd6 by default (#1846133).
 
-* Thu Jun 04 2020 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-61.6
+* Thu Jun 04 2020 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-69
 - Avoid temporary file creation, used for here-documents in check_caveats.
 
-* Thu Jun 04 2020 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-61.5
+* Wed Jun 03 2020 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-68
 - Update Intel CPU microcode to microcode-20200602 release, addresses
-  CVE-2020-0543, CVE-2020-0548, CVE-2020-0549 (#1827189):
-  - Update of 06-2d-06/0x6d (SNB-E/EN/EP C1/M0) microcode from revision 0x61f
-    up to 0x621;
-  - Update of 06-2d-07/0x6d (SNB-E/EN/EP C2/M1) microcode from revision 0x718
-    up to 0x71a;
+  CVE-2020-0543, CVE-2020-0548, CVE-2020-0549 (#1795352, #1795355, #1827190):
   - Update of 06-3c-03/0x32 (HSW C0) microcode from revision 0x27 up to 0x28;
   - Update of 06-3d-04/0xc0 (BDW-U/Y E0/F0) microcode from revision 0x2e
     up to 0x2f;
@@ -562,8 +558,6 @@ rm -rf %{buildroot}
     up to 0x5002f01;
   - Update of 06-5e-03/0x36 (SKL-H/S R0/N0) microcode from revision 0xd6
     up to 0xdc;
-  - Update of 06-7e-05/0x80 (ICL-U/Y D1) microcode from revision 0x46
-    up to 0x78;
   - Update of 06-8e-09/0x10 (AML-Y22 H0) microcode from revision 0xca
     up to 0xd6;
   - Update of 06-8e-09/0xc0 (KBL-U/Y H0) microcode from revision 0xca
@@ -582,24 +576,37 @@ rm -rf %{buildroot}
   - Update of 06-9e-0c/0x22 (CFL-H/S P0) microcode from revision 0xca
     up to 0xd6;
   - Update of 06-9e-0d/0x22 (CFL-H R0) microcode from revision 0xca up to 0xd6.
+
+* Fri May 22 2020 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-67
+- Update Intel CPU microcode to microcode-20200520 release (#1783103):
+  - Update of 06-2d-06/0x6d (SNB-E/EN/EP C1/M0) microcode from revision 0x61f
+    up to 0x621;
+  - Update of 06-2d-07/0x6d (SNB-E/EN/EP C2/M1) microcode from revision 0x718
+    up to 0x71a.
+
+* Thu May 14 2020 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-66
+- Update Intel CPU microcode to microcode-20200508 release (#1835549):
+  - Update of 06-7e-05/0x80 (ICL-U/Y D1) microcode from revision 0x46
+    up to 0x78.
 - Change the URL in the intel-microcode2ucode.8 to point to the GitHub
   repository since the microcode download section at Intel Download Center
   does not exist anymore.
 
-* Thu Jun 04 2020 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-61.4
+* Thu May 07 2020 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-65
 - Narrow down SKL-SP/W/X blacklist to exclude Server/FPGA/Fabric segment
-  models.
+  models (#1833037).
 
-* Thu Jun 04 2020 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-61.3
+* Wed Apr 29 2020 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-64
 - Re-generate initramfs not only for the currently running kernel,
-  but for several recently installed kernels as well.
+  but for several recently installed kernels as well (#1773347).
 
-* Thu Jun 04 2020 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-61.2
-- Avoid find being SIGPIPE'd on early "grep -q" exit in the dracut script.
+* Mon Dec 09 2019 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-63
+- Avoid find being SIGPIPE'd on early "grep -q" exit in the dracut script
+  (#1781332).
 
-* Thu Jun 04 2020 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-61.1
+* Mon Dec 09 2019 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-62
 - Update stale posttrans dependency, add triggers for proper handling
-  of the debug kernel flavour along with kernel-rt.
+  of the debug kernel flavour along with kernel-rt (#1780257).
 
 * Wed Nov 20 2019 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-61
 - Do not update 06-55-04 (SKL-SP/W/X) to revision 0x2000065, use 0x2000064
