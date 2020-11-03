@@ -12,8 +12,8 @@
 
 Summary:        CPU microcode updates for Intel x86 processors
 Name:           microcode_ctl
-Version:        20191115
-Release:        4.%{intel_ucode_version}.1%{?dist}
+Version:        %{intel_ucode_version}
+Release:        2%{?dist}
 Epoch:          4
 License:        CC0 and Redistributable, no modification permitted
 URL:            https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files
@@ -28,6 +28,11 @@ Source3:        https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Fi
 # (Pre-20200609) revision 0xd6 of 06-4e-03/06-5e-03 microcode
 Source4:        https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files/raw/microcode-20200520/intel-ucode/06-4e-03
 Source5:        https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files/raw/microcode-20200520/intel-ucode/06-5e-03
+
+# microcode-20190918 release,containing revision 0xb4/0xb8 of 06-[89]e-0X microcode
+Source6:        https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files/archive/microcode-20190918.tar.gz
+# microcode-20191115 release,containing revision 0xca of 06-[89]e-0X microcode
+Source7:        https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files/archive/microcode-20191115.tar.gz
 
 
 # systemd unit
@@ -86,6 +91,25 @@ Source150:      06-5e-03_readme
 Source151:      06-5e-03_config
 Source152:      06-5e-03_disclaimer
 
+# Dell 06-[89]e-0x hangs - intermediate 0xca microcode revision
+# https://bugzilla.redhat.com/show_bug.cgi?id=1807960
+# https://bugzilla.redhat.com/show_bug.cgi?id=1846097
+# https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files/issues/23
+# https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files/issues/24
+# https://bugs.launchpad.net/ubuntu/+source/intel-microcode/+bug/1862751
+Source160:      06-8e-9e-0x-0xca_readme
+Source161:      06-8e-9e-0x-0xca_config
+Source162:      06-8e-9e-0x-0xca_disclaimer
+
+# Dell 06-[89]e-0x hangs - latest microcode revision
+# https://bugzilla.redhat.com/show_bug.cgi?id=1807960
+# https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files/issues/33
+# https://bugs.debian.org/962757
+# https://bugs.launchpad.net/ubuntu/+source/intel-microcode/+bug/1882943
+Source170:      06-8e-9e-0x-dell_readme
+Source171:      06-8e-9e-0x-dell_config
+Source172:      06-8e-9e-0x-dell_disclaimer
+
 
 # "Provides:" RPM tags generator
 Source200:      gen_provides.sh
@@ -133,6 +157,18 @@ cp "%{SOURCE4}" intel-ucode/
 mv intel-ucode/06-5e-03 intel-ucode-with-caveats/
 cp "%{SOURCE5}" intel-ucode/
 
+# Replacing the latest 06-[89]e-0x caveat with pre-20191112 version
+mv intel-ucode/06-[89]e-0* intel-ucode-with-caveats/
+tar xvvf "%{SOURCE6}" --wildcards --strip-components=1 \
+	'*/intel-ucode/06-[89]e-0*'
+
+# Unpacking intermediate 06-[89]e-0x microcode revision 0xca (from microcode-20191115)
+mkdir -p intel-ucode-0xca
+pushd intel-ucode-0xca
+tar xvvf "%{SOURCE7}" --wildcards --strip-components=2 \
+	'*/intel-ucode/06-[89]e-0*'
+popd
+
 :
 
 %install
@@ -177,7 +213,7 @@ install -m 644 releasenote \
 
 # caveats
 install -m 644 "%{SOURCE100}" "%{SOURCE110}" "%{SOURCE120}" "%{SOURCE130}" \
-	       "%{SOURCE140}" "%{SOURCE150}" \
+	       "%{SOURCE140}" "%{SOURCE150}" "%{SOURCE160}" "%{SOURCE170}" \
 	-t "%{buildroot}/%{_pkgdocdir}/caveats/"
 
 
@@ -230,6 +266,22 @@ install -m 644 intel-ucode-with-caveats/06-5e-03 -t "%{skl_hs_inst_dir}/intel-uc
 install -m 644 "%{SOURCE150}" "%{skl_hs_inst_dir}/readme"
 install -m 644 "%{SOURCE151}" "%{skl_hs_inst_dir}/config"
 install -m 644 "%{SOURCE152}" "%{skl_hs_inst_dir}/disclaimer"
+
+# Dell 06-[89]e-0x 0xca caveat
+%define dell_0xca_inst_dir %{buildroot}/%{caveat_dir}/intel-06-8e-9e-0x-0xca/
+install -m 755 -d "%{dell_0xca_inst_dir}/intel-ucode"
+install -m 644 intel-ucode-0xca/06-[89]e-0? -t "%{dell_0xca_inst_dir}/intel-ucode/"
+install -m 644 "%{SOURCE160}" "%{dell_0xca_inst_dir}/readme"
+install -m 644 "%{SOURCE161}" "%{dell_0xca_inst_dir}/config"
+install -m 644 "%{SOURCE162}" "%{dell_0xca_inst_dir}/disclaimer"
+
+# Dell 06-[89]e-0x latest caveat
+%define dell_latest_inst_dir %{buildroot}/%{caveat_dir}/intel-06-8e-9e-0x-dell/
+install -m 755 -d "%{dell_latest_inst_dir}/intel-ucode"
+install -m 644 intel-ucode-with-caveats/06-[89]e-0? -t "%{dell_latest_inst_dir}/intel-ucode/"
+install -m 644 "%{SOURCE170}" "%{dell_latest_inst_dir}/readme"
+install -m 644 "%{SOURCE171}" "%{dell_latest_inst_dir}/config"
+install -m 644 "%{SOURCE172}" "%{dell_latest_inst_dir}/disclaimer"
 
 
 %post
@@ -461,30 +513,33 @@ rm -rf %{buildroot}
 
 
 %changelog
-* Mon Jun 15 2020 Eugene Syromiatnikov <esyr@redhat.com> - 4:20191115-4.20200609.1
-- Update Intel CPU microcode to microcode-20200609 release (#1848504):
+* Mon Jun 22 2020 Eugene Syromiatnikov <esyr@redhat.com> - 4:20200609-2
+- Blacklist latest microcode revision for 06-[89]e-0x CPUs (AML-Y,
+  CFL-H/S/U/Xeon E, CML-Y, KBL-G/H/S/X/U/Y/Xeon E3 v6, WHL-U) on Dell systems,
+  use revision 0xae/0xb4/0xb8 by default, provide the latest revision
+  and intermediate revision 0xca in caveats (#1807960, #1846097).
+
+* Mon Jun 15 2020 Eugene Syromiatnikov <esyr@redhat.com> - 4:20200609-1
+- Update Intel CPU microcode to microcode-20200609 release (#1845967):
   - Fixed a typo in the release note file.
 
-* Mon Jun 15 2020 Eugene Syromiatnikov <esyr@redhat.com> - 4:20191115-4.20200602.5
+* Mon Jun 15 2020 Eugene Syromiatnikov <esyr@redhat.com> - 4:20200602-5
 - Enable 06-2d-07 (SNB-E/EN/EP) caveat by default.
 
-* Mon Jun 15 2020 Eugene Syromiatnikov <esyr@redhat.com> - 4:20191115-4.20200602.4
+* Mon Jun 15 2020 Eugene Syromiatnikov <esyr@redhat.com> - 4:20200602-4
 - Enable 06-55-04 (SKL-X/W) caveat by default.
 
-* Sun Jun 14 2020 Eugene Syromiatnikov <esyr@redhat.com> - 4:20191115-4.20200602.3
+* Sun Jun 14 2020 Eugene Syromiatnikov <esyr@redhat.com> - 4:20200602-3
 - Do not update 06-4e-03 (SKL-U/Y) and 06-5e-03 (SKL-H/S/Xeon E3 v5) to revision
-  0xdc, use 0xd6 by default (#1848440).
+  0xdc, use 0xd6 by default (#1846119).
 
-* Thu Jun 04 2020 Eugene Syromiatnikov <esyr@redhat.com> - 4:20191115-4.20200602.2
-- Avoid temporary file creation, used for here-documents in check_caveats.
+* Thu Jun 04 2020 Eugene Syromiatnikov <esyr@redhat.com> - 4:20200602-2
+- Avoid temporary file creation, used for here-documents in check_caveats
+  (#1839163).
 
-* Wed Jun 03 2020 Eugene Syromiatnikov <esyr@redhat.com> - 4:20191115-4.20200602.1
+* Wed Jun 03 2020 Eugene Syromiatnikov <esyr@redhat.com> - 4:20200602-1
 - Update Intel CPU microcode to microcode-20200602 release, addresses
-  CVE-2020-0543, CVE-2020-0548, CVE-2020-0549 (#1827183):
-  - Update of 06-2d-06/0x6d (SNB-E/EN/EP C1/M0) microcode from revision 0x61f
-    up to 0x621;
-  - Update of 06-2d-07/0x6d (SNB-E/EN/EP C2/M1) microcode from revision 0x718
-    up to 0x71a;
+  CVE-2020-0543, CVE-2020-0548, CVE-2020-0549 (#1795354, #1795356, #1827184):
   - Update of 06-3c-03/0x32 (HSW C0) microcode from revision 0x27 up to 0x28;
   - Update of 06-3d-04/0xc0 (BDW-U/Y E0/F0) microcode from revision 0x2e
     up to 0x2f;
@@ -506,8 +561,6 @@ rm -rf %{buildroot}
     up to 0x5002f01;
   - Update of 06-5e-03/0x36 (SKL-H/S R0/N0) microcode from revision 0xd6
     up to 0xdc;
-  - Update of 06-7e-05/0x80 (ICL-U/Y D1) microcode from revision 0x46
-    up to 0x78;
   - Update of 06-8e-09/0x10 (AML-Y22 H0) microcode from revision 0xca
     up to 0xd6;
   - Update of 06-8e-09/0xc0 (KBL-U/Y H0) microcode from revision 0xca
@@ -526,16 +579,28 @@ rm -rf %{buildroot}
   - Update of 06-9e-0c/0x22 (CFL-H/S P0) microcode from revision 0xca
     up to 0xd6;
   - Update of 06-9e-0d/0x22 (CFL-H R0) microcode from revision 0xca up to 0xd6.
+
+* Fri May 22 2020 Eugene Syromiatnikov <esyr@redhat.com> - 4:20200520-1
+- Update Intel CPU microcode to microcode-20200520 release (#1783103):
+  - Update of 06-2d-06/0x6d (SNB-E/EN/EP C1/M0) microcode from revision 0x61f
+    up to 0x621;
+  - Update of 06-2d-07/0x6d (SNB-E/EN/EP C2/M1) microcode from revision 0x718
+    up to 0x71a.
+
+* Tue May 12 2020 Eugene Syromiatnikov <esyr@redhat.com> - 4:20200508-1
+- Update Intel CPU microcode to microcode-20200508 release (#1783103):
+  - Update of 06-7e-05/0x80 (ICL-U/Y D1) microcode from revision 0x46
+    up to 0x78.
 - Change the URL to point to the GitHub repository since the microcode download
   section at Intel Download Center does not exist anymore.
 
-* Wed Jun 03 2020 Eugene Syromiatnikov <esyr@redhat.com> - 4:20191115-4.20191115.6
+* Thu May 07 2020 Eugene Syromiatnikov <esyr@redhat.com> - 4:20191115-6
 - Narrow down SKL-SP/W/X blacklist to exclude Server/FPGA/Fabric segment
-  models.
+  models (#1833036).
 
-* Wed Jun 03 2020 Eugene Syromiatnikov <esyr@redhat.com> - 4:20191115-4.20191115.5
+* Wed Apr 29 2020 Eugene Syromiatnikov <esyr@redhat.com> - 4:20191115-5
 - Re-generate initramfs not only for the currently running kernel,
-  but for several recently installed kernels as well.
+  but for several recently installed kernels as well (#1773338).
 
 * Mon Dec 09 2019 Eugene Syromiatnikov <esyr@redhat.com> - 4:20191115-4
 - Avoid find being SIGPIPE'd on early "grep -q" exit in the dracut script
