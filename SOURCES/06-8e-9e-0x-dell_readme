@@ -72,6 +72,16 @@ in question:
  * 06-9e-0c, revision 0xd6: 4b9059e519bcab6085b6c103f5d99e509fe0b2bb
  * 06-9e-0d, revision 0xd6: 3a3b7edfd8126bb34b761b46a32102a622047899
 
+ * 06-8e-09, revision 0xde: 84d7514101eb8904834a3dacdee684b3c574245f
+ * 06-8e-0a, revision 0xe0: 080b9e3ebbcf6bb1eca0fb5f640e6bfbfe3a1e6e
+ * 06-8e-0b, revision 0xde: 80fed976231bbff4c7103e373498e07eef0bff31
+ * 06-8e-0c, revision 0xde: 84f160587fea4acb81451c8ff53dc51afba06343
+ * 06-9e-09, revision 0xde: 422026ffb2cca446693c586be98d0d9e7dfeb116
+ * 06-9e-0a, revision 0xde: b6c44b9fe26e1d6bafa27f37ffe010284294bf1c
+ * 06-9e-0b, revision 0xde: 6452937a0d359066b95f9e679a41a15490770312
+ * 06-9e-0c, revision 0xde: a95021a4e497e0bf3691ecf3d020728f25a3f542
+ * 06-9e-0d, revision 0xde: 03b20fdc2fa3f9586f93a7e40d3b61be5b7b788c
+
 Please contact your system vendor for a BIOS/firmware update that contains
 the latest microcode version.  For the information regarding microcode versions
 required for mitigating specific side-channel cache attacks, please refer
