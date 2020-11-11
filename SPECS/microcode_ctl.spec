@@ -1,5 +1,5 @@
 %define upstream_version 2.1-18
-%define intel_ucode_version 20200609
+%define intel_ucode_version 20201027
 
 %define caveat_dir %{_datarootdir}/microcode_ctl/ucode_with_caveats
 %define microcode_ctl_libexec %{_libexecdir}/microcode_ctl
@@ -21,13 +21,14 @@
 Summary:        Tool to transform and deploy CPU microcode update for x86.
 Name:           microcode_ctl
 Version:        2.1
-Release:        73%{?dist}
+Release:        73.2%{?dist}
 Epoch:          2
 Group:          System Environment/Base
 License:        GPLv2+ and Redistributable, no modification permitted
 URL:            https://pagure.io/microcode_ctl
 Source0:        https://releases.pagure.org/microcode_ctl/%{name}-%{upstream_version}.tar.xz
-Source1:        https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files/archive/microcode-%{intel_ucode_version}.tar.gz
+#Source1:        https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files/archive/microcode-%{intel_ucode_version}.tar.gz
+Source1:        microcode-%{intel_ucode_version}.tar.gz
 # (Pre-MDS) revision 0x714 of 06-2d-07 microcode
 Source2:        https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files/raw/microcode-20190514/intel-ucode/06-2d-07
 
@@ -55,6 +56,7 @@ Source32:       reload_microcode
 # docs
 Source40:       %{i_m2u_man}.in
 Source41:       README.caveats
+Source42:       README
 
 ## Caveats
 # BDW EP/EX
@@ -99,6 +101,8 @@ Source152:      06-5e-03_disclaimer
 
 # "Provides:" RPM tags generator
 Source200:      gen_provides.sh
+Source201:      codenames.list
+Source202:      gen_updates2.py
 
 Patch1:         microcode_ctl-do-not-merge-ucode-with-caveats.patch
 Patch2:         microcode_ctl-revert-intel-microcode2ucode-removal.patch
@@ -111,7 +115,7 @@ Buildroot:      %{_tmppath}/%{name}-%{version}-root
 ExclusiveArch:  %{ix86} x86_64
 BuildRequires:  systemd-units
 # hexdump is used in gen_provides.sh
-BuildRequires:  coreutils util-linux
+BuildRequires:  coreutils util-linux python
 Requires:       coreutils
 Requires(post): systemd coreutils
 Requires(preun): systemd coreutils
@@ -119,7 +123,7 @@ Requires(postun): systemd coreutils
 Requires(posttrans): dracut coreutils
 
 %global _use_internal_dependency_generator 0
-%define __find_provides "%{SOURCE200}"
+%define __find_provides "%{SOURCE200}" "%{SOURCE201}"
 
 %description
 The microcode_ctl utility is a companion to the microcode driver written
@@ -133,7 +137,8 @@ back to the old microcode.
 %setup -q -n %{name}-%{upstream_version}
 
 tar xf "%{SOURCE1}" --wildcards --strip-components=1 \
-	\*/intel-ucode-with-caveats \*/license \*/releasenote
+	\*/intel-ucode-with-caveats \
+	\*/license \*/releasenote.md \*/README.md \*/security.md
 
 %patch1 -p1
 %patch2 -p1
@@ -216,15 +221,19 @@ install "%{SOURCE30}" "%{SOURCE31}" "%{SOURCE32}" \
 install -m 755 -d "%{buildroot}/%{_pkgdocdir}/caveats"
 
 # caveats readme
-install "%{SOURCE41}" \
+install "%{SOURCE41}"  "%{SOURCE42}" \
 	-m 644 -t "%{buildroot}/%{_pkgdocdir}/"
 
 # Provide Intel microcode license, as it requires so
 install -m 644 license \
 	"%{buildroot}/%{_pkgdocdir}/LICENSE.intel-ucode"
 
-# Provide release notes for Intel microcode
-install -m 644 releasenote \
+# Provide release notes, README and security for Intel microcode
+install -m 644 README.md \
+	"%{buildroot}/%{_pkgdocdir}/README.intel-ucode"
+install -m 644 security.md \
+	"%{buildroot}/%{_pkgdocdir}/SECURITY.intel-ucode"
+install -m 644 releasenote.md \
 	"%{buildroot}/%{_pkgdocdir}/RELEASE_NOTES.intel-ucode"
 
 # caveats
@@ -287,6 +296,13 @@ install -m 644 "%{SOURCE150}" "%{skl_hs_inst_dir}/readme"
 install -m 644 "%{SOURCE151}" "%{skl_hs_inst_dir}/config"
 install -m 644 "%{SOURCE152}" "%{skl_hs_inst_dir}/disclaimer"
 
+# SUMMARY.intel-ucode generation
+# It is to be done only after file population, so, it is here,
+# at the end of the install stage
+/usr/bin/python "%{SOURCE202}" -C "%{SOURCE201}" \
+	summary -A "%{buildroot}" \
+	> "%{buildroot}/%{_pkgdocdir}/SUMMARY.intel-ucode"
+
 # Cleanup
 rm -f intel-ucode-with-caveats/06-2d-07
 rm -f intel-ucode-with-caveats/06-4e-03
@@ -295,6 +311,7 @@ rm -f intel-ucode-with-caveats/06-55-04
 rm -f intel-ucode-with-caveats/06-5e-03
 rmdir intel-ucode-with-caveats
 rm -rf intel-ucode
+
 
 %post
 %systemd_post microcode.service
@@ -517,6 +534,80 @@ rm -rf %{buildroot}
 
 
 %changelog
+* Fri Oct 30 2020 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-73.2
+- Update Intel CPU microcode to microcode-20201027 release, addresses
+  CVE-2020-8694, CVE-2020-8695, CVE-2020-8696, CVE-2020-8698
+  (#1893261, #1893249, #1893229):
+  - Addition of 06-55-0b/0xbf (CPX-SP A1) microcode at revision 0x700001e;
+  - Addition of 06-8c-01/0x80 (TGL-UP3/UP4 B1) microcode at revision 0x68;
+  - Addition of 06-a5-02/0x20 (CML-H R1) microcode at revision 0xe0;
+  - Addition of 06-a5-03/0x22 (CML-S 6+2 G1) microcode at revision 0xe0;
+  - Addition of 06-a5-05/0x22 (CML-S 10+2 Q0) microcode at revision 0xe0;
+  - Addition of 06-a6-01/0x80 (CML-U 6+2 v2 K0) microcode at revision
+    0xe0;
+  - Update of 06-4e-03/0xc0 (SKL-U/U 2+3e/Y D0/K1) microcode (in
+    intel-06-4e-03/intel-ucode/06-4e-03) from revision 0xdc up to 0xe2;
+  - Update of 06-55-04/0xb7 (SKX-D/SP/W/X H0/M0/M1/U0) microcode (in
+    intel-06-55-04/intel-ucode/06-55-04) from revision 0x2006906 up
+    to 0x2006a08;
+  - Update of 06-5e-03/0x36 (SKL-H/S/Xeon E3 N0/R0/S0) microcode (in
+    intel-06-5e-03/intel-ucode/06-5e-03) from revision 0xdc up to 0xe2;
+  - Update of 06-8e-09/0x10 (AML-Y 2+2 H0) microcode (in
+    intel-06-8e-9e-0x-dell/intel-ucode/06-8e-09) from revision 0xd6 up
+    to 0xde;
+  - Update of 06-8e-09/0xc0 (KBL-U/U 2+3e/Y H0/J1) microcode (in
+    intel-06-8e-9e-0x-dell/intel-ucode/06-8e-09) from revision 0xd6 up
+    to 0xde;
+  - Update of 06-8e-0a/0xc0 (CFL-U 4+3e D0, KBL-R Y0) microcode (in
+    intel-06-8e-9e-0x-dell/intel-ucode/06-8e-0a) from revision 0xd6 up
+    to 0xe0;
+  - Update of 06-8e-0b/0xd0 (WHL-U W0) microcode (in
+    intel-06-8e-9e-0x-dell/intel-ucode/06-8e-0b) from revision 0xd6 up
+    to 0xde;
+  - Update of 06-8e-0c/0x94 (AML-Y 4+2 V0, CML-U 4+2 V0, WHL-U V0)
+    microcode (in intel-06-8e-9e-0x-dell/intel-ucode/06-8e-0c) from
+    revision 0xd6 up to 0xde;
+  - Update of 06-9e-09/0x2a (KBL-G/H/S/X/Xeon E3 B0) microcode (in
+    intel-06-8e-9e-0x-dell/intel-ucode/06-9e-09) from revision 0xd6 up
+    to 0xde;
+  - Update of 06-9e-0a/0x22 (CFL-H/S/Xeon E U0) microcode (in
+    intel-06-8e-9e-0x-dell/intel-ucode/06-9e-0a) from revision 0xd6 up
+    to 0xde;
+  - Update of 06-9e-0b/0x02 (CFL-E/H/S B0) microcode (in
+    intel-06-8e-9e-0x-dell/intel-ucode/06-9e-0b) from revision 0xd6 up
+    to 0xde;
+  - Update of 06-9e-0c/0x22 (CFL-H/S/Xeon E P0) microcode (in
+    intel-06-8e-9e-0x-dell/intel-ucode/06-9e-0c) from revision 0xd6 up
+    to 0xde;
+  - Update of 06-9e-0d/0x22 (CFL-H/S/Xeon E R0) microcode (in
+    intel-06-8e-9e-0x-dell/intel-ucode/06-9e-0d) from revision 0xd6 up
+    to 0xde;
+  - Update of 06-3f-02/0x6f (HSX-E/EN/EP/EP 4S C0/C1/M1/R2) microcode
+    from revision 0x43 up to 0x44;
+  - Update of 06-55-03/0x97 (SKX-SP B1) microcode from revision 0x1000157
+    up to 0x1000159;
+  - Update of 06-55-06/0xbf (CLX-SP B0) microcode from revision 0x4002f01
+    up to 0x4003003;
+  - Update of 06-55-07/0xbf (CLX-SP/W/X B1/L1) microcode from revision
+    0x5002f01 up to 0x5003003;
+  - Update of 06-5c-09/0x03 (APL D0) microcode from revision 0x38 up
+    to 0x40;
+  - Update of 06-5c-0a/0x03 (APL B1/F1) microcode from revision 0x16 up
+    to 0x1e;
+  - Update of 06-7a-08/0x01 (GLK-R R0) microcode from revision 0x16 up
+    to 0x18;
+  - Update of 06-7e-05/0x80 (ICL-U/Y D1) microcode from revision 0x78
+    up to 0xa0;
+  - Update of 06-a6-00/0x80 (CML-U 6+2 A0) microcode from revision 0xca
+    up to 0xe0.
+
+* Fri Oct 30 2020 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-73.1
+- Add README file to the documentation directory.
+- Add publicly-sourced codenames list to supply to gen_provides.sh; update
+  the latter to handle the somewhat different format.
+- Add SUMMARY.intel-ucode file containing metadata information from
+  the microcode file headers.
+
 * Mon Jun 15 2020 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-73
 - Update Intel CPU microcode to microcode-20200609 release (#1826589):
   - Fixed a typo in the release note file.
