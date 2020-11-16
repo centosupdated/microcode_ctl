@@ -104,6 +104,10 @@ to the following knowledge base articles:
    CVE-2020-0548 (Vector Register Data Sampling),
    CVE-2020-0549 (L1D Cache Eviction Sampling):
    https://access.redhat.com/solutions/5142751
+ * CVE-2020-8695 (Information disclosure issue in Intel SGX via RAPL interface),
+   CVE-2020-8696 (Vector Register Leakage-Active),
+   CVE-2020-8698 (Fast Forward Store Predictor):
+   https://access.redhat.com/articles/5569051
 
 The information regarding disabling microcode update is provided below.
 
