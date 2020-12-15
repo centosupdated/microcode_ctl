@@ -1,5 +1,5 @@
 %define upstream_version 2.1-18
-%define intel_ucode_version 20201027
+%define intel_ucode_version 20201112
 
 %define caveat_dir %{_datarootdir}/microcode_ctl/ucode_with_caveats
 %define microcode_ctl_libexec %{_libexecdir}/microcode_ctl
@@ -21,14 +21,13 @@
 Summary:        Tool to transform and deploy CPU microcode update for x86.
 Name:           microcode_ctl
 Version:        2.1
-Release:        73.2%{?dist}
+Release:        73.4%{?dist}
 Epoch:          2
 Group:          System Environment/Base
 License:        GPLv2+ and Redistributable, no modification permitted
 URL:            https://pagure.io/microcode_ctl
 Source0:        https://releases.pagure.org/microcode_ctl/%{name}-%{upstream_version}.tar.xz
-#Source1:        https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files/archive/microcode-%{intel_ucode_version}.tar.gz
-Source1:        microcode-%{intel_ucode_version}.tar.gz
+Source1:        https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files/archive/microcode-%{intel_ucode_version}.tar.gz
 # (Pre-MDS) revision 0x714 of 06-2d-07 microcode
 Source2:        https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files/raw/microcode-20190514/intel-ucode/06-2d-07
 
@@ -97,6 +96,11 @@ Source142:      06-4e-03_disclaimer
 Source150:      06-5e-03_readme
 Source151:      06-5e-03_config
 Source152:      06-5e-03_disclaimer
+
+# TGL-UP3/UP4 (CPUID 06-8c-01) hangs
+Source180:      06-8c-01_readme
+Source181:      06-8c-01_config
+Source182:      06-8c-01_disclaimer
 
 
 # "Provides:" RPM tags generator
@@ -183,6 +187,9 @@ cp "%{SOURCE4}" intel-ucode/
 mv intel-ucode/06-5e-03 intel-ucode-with-caveats/
 cp "%{SOURCE5}" intel-ucode/
 
+# Moving 06-8c-01 microcode to intel-ucode-with-caveats
+mv intel-ucode/06-8c-01 intel-ucode-with-caveats/
+
 # man page
 sed "%{SOURCE40}" \
 	-e "s/@DATE@/2019-05-09/g" \
@@ -239,6 +246,7 @@ install -m 644 releasenote.md \
 # caveats
 install -m 644 "%{SOURCE100}" "%{SOURCE110}" "%{SOURCE120}" "%{SOURCE130}" \
 	       "%{SOURCE140}" "%{SOURCE150}" \
+	       "%{SOURCE180}" \
 	-t "%{buildroot}/%{_pkgdocdir}/caveats/"
 
 # Man page
@@ -296,6 +304,14 @@ install -m 644 "%{SOURCE150}" "%{skl_hs_inst_dir}/readme"
 install -m 644 "%{SOURCE151}" "%{skl_hs_inst_dir}/config"
 install -m 644 "%{SOURCE152}" "%{skl_hs_inst_dir}/disclaimer"
 
+# TGL caveat
+%define tgl_inst_dir %{buildroot}/%{caveat_dir}/intel-06-8c-01/
+install -m 755 -d "%{tgl_inst_dir}/intel-ucode"
+install -m 644 intel-ucode-with-caveats/06-8c-01 -t "%{tgl_inst_dir}/intel-ucode/"
+install -m 644 "%{SOURCE180}" "%{tgl_inst_dir}/readme"
+install -m 644 "%{SOURCE181}" "%{tgl_inst_dir}/config"
+install -m 644 "%{SOURCE182}" "%{tgl_inst_dir}/disclaimer"
+
 # SUMMARY.intel-ucode generation
 # It is to be done only after file population, so, it is here,
 # at the end of the install stage
@@ -309,6 +325,7 @@ rm -f intel-ucode-with-caveats/06-4e-03
 rm -f intel-ucode-with-caveats/06-4f-01
 rm -f intel-ucode-with-caveats/06-55-04
 rm -f intel-ucode-with-caveats/06-5e-03
+rm -f intel-ucode-with-caveats/06-8c-01
 rmdir intel-ucode-with-caveats
 rm -rf intel-ucode
 
@@ -534,6 +551,16 @@ rm -rf %{buildroot}
 
 
 %changelog
+* Fri Nov 13 2020 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-73.4
+- Update Intel CPU microcode to microcode-20201112 release:
+  - Addition of 06-8a-01/0x10 (LKF B2/B3) microcode at revision 0x28;
+  - Update of 06-7a-01/0x01 (GLK B0) microcode from revision 0x32 up
+    to 0x34;
+  - Updated releasenote file.
+
+* Fri Nov 13 2020 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-73.3
+- Disable 06-8c-01 (TGL-UP3/UP4 B1) microcode update by default.
+
 * Fri Oct 30 2020 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-73.2
 - Update Intel CPU microcode to microcode-20201027 release, addresses
   CVE-2020-8694, CVE-2020-8695, CVE-2020-8696, CVE-2020-8698

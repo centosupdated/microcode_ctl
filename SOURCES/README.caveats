@@ -560,6 +560,26 @@ Affected microcode: intel-ucode/06-4e-03, intel-ucode/06-5e-03.
 Mitigation: previously published microcode revision 0xd6 is used by default.
 
 
+Intel Tiger Lake-UP3/UP4 caveat
+-------------------------------
+Some systems with Intel Tiger Lake-UP3/UP4 CPUs (TGL, family 6, model 140,
+stepping 1) have reports of system hangs when a microcode update,
+that is included since microcode-20201110 release, is applied[1].
+In order to address this, microcode update to a newer revision has been disabled
+by default on these systems; the newer microcode file, however, is still shipped
+as a part of microcode_ctl package and can be used for performing a microcode
+update if it is enforced via the aforementioned overrides.  (See the sections
+"check_caveats script" and "reload_microcode script" for details.)
+
+[1] https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files/issues/44
+
+Caveat names: intel-06-8c-01
+
+Affected microcode: intel-ucode/06-8c-01.
+
+Mitigation: microcode loading is disabled for the affected CPU model.
+
+
 
 Additional information
 ======================
@@ -588,3 +608,7 @@ Intel CPU vulnerabilities is available in the following knowledge base articles:
    CVE-2020-0548 (Vector Register Data Sampling),
    CVE-2020-0549 (L1D Cache Eviction Sampling):
    https://access.redhat.com/solutions/5142751
+ * CVE-2020-8695 (Information disclosure issue in Intel SGX via RAPL interface),
+   CVE-2020-8696 (Vector Register Leakage-Active),
+   CVE-2020-8698 (Fast Forward Store Predictor):
+   https://access.redhat.com/articles/5569051
