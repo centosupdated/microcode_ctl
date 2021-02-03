@@ -10,7 +10,12 @@ Since revision 0x2006906 (included with the microcode-20200609 release)
 it is reported that the issue is no longer present, so the newer microcode
 revision is enabled by default now (but can be disabled explicitly; see below).
 
+Revision 0x2006a08 (included since the microcode-20201110 release) exhibits
+a different issue on some systems, so it is controlled by 06-55-0x-ipu-2020.2
+caveat;  please refer to [2] for details.
+
 [1] https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files/issues/21
+[2] /usr/share/doc/microcode_ctl/caveats/06-55-0x-ipu-2020.2_readme
 
 For the reference, SHA1 checksums of 06-55-04 microcode files containing
 microcode revisions in question are listed below:
