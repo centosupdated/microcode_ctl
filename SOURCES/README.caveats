@@ -560,11 +560,6 @@ to enable ability to disable it in case such a need arises.  (See the sections
 "check_caveats script" and "reload_microcode script" for details regarding
 caveats mechanism operation.)
 
-Revision 0x2006a08 (included since the microcode-20201110 release) exhibits
-a different issue on some systems, so it is controlled by 06-55-0x-ipu-2020.2
-caveat;  please refer to the "Intel Skylake-SP and Cascade Lake-SP
-microcode-20201110 caveats" section for details.
-
 [1] https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files/issues/21
 
 Caveat name: intel-06-55-04
@@ -574,28 +569,6 @@ Affected microcode: intel-ucode/06-55-04.
 Mitigation: None; the latest revision of the microcode file is used by default;
 previously published microcode revision 0x2000064 is still available
 as a fallback as part of "intel" caveat.
-
-
-Intel Skylake-SP and Cascade Lake-SP microcode-20201110 caveats
----------------------------------------------------------------
-Latest microcode updates for Intel Skylake/Cascade Lake Scalable Platform CPUs
-(family 6, model 85, steppings 4, 6, and 7; CPUID 0x50654/0x50656/0x50657)
-may cause system instability on some systems (there were reports for HPE
-Superdome Flex and Supermicro systems[1]) with the resivions that come
-with microcode-20201110 release, so the previously released microcode
-(with revisions 0x2006906, 0x4001f01, and 0x5002f01, respectively)
-from microcode-20200609 release are used by default instead for the OS-driven
-microcode update.
-
-[1] https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files/issues/45
-
-Caveat name: intel-06-55-0x-ipu-2020.2
-
-Affected microcode: intel-ucode/06-55-04, intel-ucode/06-55-06,
-                    intel-ucode/06-55-07
-
-Mitigation: previously published microcode files (revision 0x2006906 for 06-55-04,
-            0x4002f01 for 06-55-06, 0x5002f01 for 06-55-07) are used by default.
 
 
 Intel Skylake-U/Y/H/S/Xeon E3 v5 caveats
