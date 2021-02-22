@@ -1,5 +1,5 @@
 %define upstream_version 2.1-18
-%define intel_ucode_version 20201112
+%define intel_ucode_version 20210216
 
 %define caveat_dir %{_datarootdir}/microcode_ctl/ucode_with_caveats
 %define microcode_ctl_libexec %{_libexecdir}/microcode_ctl
@@ -21,7 +21,7 @@
 Summary:        Tool to transform and deploy CPU microcode update for x86.
 Name:           microcode_ctl
 Version:        2.1
-Release:        73.4%{?dist}
+Release:        73.8%{?dist}
 Epoch:          2
 Group:          System Environment/Base
 License:        GPLv2+ and Redistributable, no modification permitted
@@ -37,6 +37,12 @@ Source3:        https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Fi
 # (Pre-20200609) revision 0xd6 of 06-4e-03/06-5e-03 microcode
 Source4:        https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files/raw/microcode-20200520/intel-ucode/06-4e-03
 Source5:        https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files/raw/microcode-20200520/intel-ucode/06-5e-03
+
+# microcode-20201118 has removed 06-8c-01/0x80 (TGL-UP3/UP4 B1) microcode update
+# at revision 0x68;  it is, however, may still be useful for some[1], so it is
+# to be preserved in a caveat.
+# [1] https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files/issues/39
+Source8:        https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files/raw/microcode-20201112/intel-ucode/06-8c-01
 
 
 # systemd unit
@@ -104,9 +110,9 @@ Source182:      06-8c-01_disclaimer
 
 
 # "Provides:" RPM tags generator
-Source200:      gen_provides.sh
-Source201:      codenames.list
-Source202:      gen_updates2.py
+Source1000:      gen_provides.sh
+Source1001:      codenames.list
+Source1002:      gen_updates2.py
 
 Patch1:         microcode_ctl-do-not-merge-ucode-with-caveats.patch
 Patch2:         microcode_ctl-revert-intel-microcode2ucode-removal.patch
@@ -127,7 +133,7 @@ Requires(postun): systemd coreutils
 Requires(posttrans): dracut coreutils
 
 %global _use_internal_dependency_generator 0
-%define __find_provides "%{SOURCE200}" "%{SOURCE201}"
+%define __find_provides "%{SOURCE1000}" "%{SOURCE1001}"
 
 %description
 The microcode_ctl utility is a companion to the microcode driver written
@@ -188,7 +194,7 @@ mv intel-ucode/06-5e-03 intel-ucode-with-caveats/
 cp "%{SOURCE5}" intel-ucode/
 
 # Moving 06-8c-01 microcode to intel-ucode-with-caveats
-mv intel-ucode/06-8c-01 intel-ucode-with-caveats/
+cp "%{SOURCE8}" intel-ucode-with-caveats/
 
 # man page
 sed "%{SOURCE40}" \
@@ -315,7 +321,7 @@ install -m 644 "%{SOURCE182}" "%{tgl_inst_dir}/disclaimer"
 # SUMMARY.intel-ucode generation
 # It is to be done only after file population, so, it is here,
 # at the end of the install stage
-/usr/bin/python "%{SOURCE202}" -C "%{SOURCE201}" \
+/usr/bin/python "%{SOURCE1002}" -C "%{SOURCE1001}" \
 	summary -A "%{buildroot}" \
 	> "%{buildroot}/%{_pkgdocdir}/SUMMARY.intel-ucode"
 
@@ -551,6 +557,27 @@ rm -rf %{buildroot}
 
 
 %changelog
+* Wed Feb 17 2021 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-73.8
+- Update Intel CPU microcode to microcode-20210216 release (#1905111):
+  - Update of 06-55-04/0xb7 (SKX-D/SP/W/X H0/M0/M1/U0) microcode (in
+    intel-06-55-04/intel-ucode/06-55-04) from revision 0x2006a08 up
+    to 0x2006a0a;
+  - Update of 06-55-06/0xbf (CLX-SP B0) microcode from revision 0x4003003
+    up to 0x4003006;
+  - Update of 06-55-07/0xbf (CLX-SP/W/X B1/L1) microcode from revision
+    0x5003003 up to 0x5003006.
+
+* Wed Feb 17 2021 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-73.7
+- Remove 06-55-04/06-55-06/06-55-07 (SKX-SP/CLX-SP) microcode-20201110 caveats.
+
+* Thu Feb 11 2021 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-73.6
+- Backport check_dmi_val to check_caveats from RHEL 8.
+
+* Fri Dec 11 2020 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-73.5
+- Do not use "grep -q" in a pipe in check_caveats.
+- Add 06-55-04/06-55-06/06-55-07 (SKX-SP/CLX-SP) microcode-20201110 caveats
+  (#1905111).
+
 * Fri Nov 13 2020 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-73.4
 - Update Intel CPU microcode to microcode-20201112 release:
   - Addition of 06-8a-01/0x10 (LKF B2/B3) microcode at revision 0x28;

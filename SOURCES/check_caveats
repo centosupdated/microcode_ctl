@@ -138,7 +138,7 @@ check_kver()
 # [1] https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files/issues/21
 # [2] https://www.intel.com/content/dam/www/public/us/en/documents/specification-updates/xeon-scalable-spec-update.pdf#page=13
 #
-# $1 - params in config file, space-spearated, in key=value form:
+# $1 - params in config file, space-separated, in key=value form:
 #   domain=* - PCI domain, '*' or number
 #   bus=* - PCI bus, '*' or number
 #   device=* - PCI device, '*' or number
@@ -256,6 +256,100 @@ check_pci_config_val()
 		*)           echo 2; exit;;
 		esac
 	)
+}
+
+# It is needed for filtering by BIOS vendor name that is available in DMI data
+#
+# $1 - params in config file, space-separated, in key=value form:
+#   key= - DMI value to check. Can be one of the following: bios_date,
+#          bios_vendor, bios_version, board_asset_tag, board_name, board_serial,
+#          board_vendor, board_version, chassis_asset_tag, chassis_serial,
+#          chassis_type, chassis_vendor, chassis_version, product_family,
+#          product_name, product_serial, product_uuid, product_version,
+#          sys_vendor.
+#   val= - a string to match DMI data against.  Can be enclosed in single
+#          or double quotes.
+#   mode=success-equal [ success-equal, fail-equal ] - matching mode:
+#     success-equal: Returns 0 if the value present in the corresponding file
+#                    under /sys/devices/virtual/dmi/id/<key> is equal
+#                    to the value supplied as a value of "val" parameter,
+#                    otherwise 1.
+#     fail-equal:    Returns 1 if the value present in the corresponding file
+#                    under /sys/devices/virtual/dmi/id/<key> is equal
+#                    to the value supplied as a value of "val" parameter,
+#                    otherwise 0.
+#   no-model-mode=success [ success, fail ] - return value if model filter
+#                                             is not enabled:
+#     success: Return 0.
+#     fail:    Return 1.
+# $2 - whether model filter is engaged (if it is not '1', just return the result
+#      based on "mode" value that assumes that the check has failed).
+check_dmi_val()
+{
+	local key= val= mode='success-equal' nm_mode='success'
+	local opts="${1:-}" opt= opt_=
+	local match_model="${2:0}"
+
+	local valid_keys=" bios_date bios_vendor bios_version board_asset_tag board_name board_serial board_vendor board_version chassis_asset_tag chassis_serial chassis_type chassis_vendor chassis_version product_family product_name product_serial product_uuid product_version sys_vendor "
+	local success=1
+
+	while [ -n "$opts" ]; do
+		opt="${opts%%[ 	]*}"
+		[ -n "${opt}" ] || { opts="${opts#[ 	]}"; continue; }
+
+		[ "x${opt#key=}" = "x${opt}" ] || key="${opt#key=}"
+		[ "x${opt#mode=}" = "x${opt}" ] || mode="${opt#mode=}"
+		[ "x${opt#no-model-mode=}" = "x${opt}" ] || \
+			nm_mode="${opt#no-model-mode=}"
+
+		# Handle possible quoting
+		[ "x${opt#val=}" = "x${opt}" ] || {
+			case "${opt#val=}" in
+			[']*) opt_="${opts#val=\'}"; val="${opt_%%\'*}"; opt="val=\'${val}\'" ;;
+			["]*) opt_="${opts#val=\"}"; val="${opt_%%\"*}"; opt="val=\"${val}\"" ;;
+			*)    val="${opt#val=}" ;;
+			esac
+		}
+
+		opts="${opts#"${opt}"}"
+		continue
+	done
+
+	# Check key for validity
+	[ "x${valid_keys#* ${key} *}" != "x${valid_keys}" ] || {
+		debug "Invalid \"key\" parameter value: \"${key}\""
+		echo 2
+		exit
+	}
+
+	[ 1 = "$match_model" ] || {
+		case "$nm_mode" in
+		success) echo 0 ;;
+		fail)    echo 1 ;;
+		*)
+			debug "Invalid no-model-mode value: \"${nm_mode}\""
+			echo 2
+			;;
+		esac
+
+		exit
+	}
+
+	[ -r "/sys/devices/virtual/dmi/id/${key}" ] || {
+		debug "Can't access /sys/devices/virtual/dmi/id/${key}"
+		echo 3
+		exit
+	}
+
+	file_val="$(cat "/sys/devices/virtual/dmi/id/${key}")"
+
+	[ "x${val}" = "x${file_val}" ] || success=0
+
+	case "$mode" in
+	success-equal) echo "$((1 - $success))" ;;
+	fail-equal)    echo "${success}" ;;
+	*)             debug "Invalid mode value: \"${nm_mode}\""; echo 2 ;;
+	esac
 }
 
 # Provides model in format "VENDOR_ID FAMILY-MODEL-STEPPING"
@@ -400,6 +494,7 @@ for cfg in $(echo "${configs}"); do
 	cfg_mc_min_ver_late=
 	cfg_disable=
 	cfg_pci=
+	cfg_dmi=
 
 	while read -r key value; do
 		case "$key" in
@@ -426,9 +521,17 @@ for cfg in $(echo "${configs}"); do
 			;;
 		blacklist)
 			cfg_blacklist=1
+			# "blacklist" is special: it stops entity parsing,
+			# and the rest of file is a list of blacklisted model
+			# names.
+			break
 			;;
 		pci_config_val)
 			cfg_pci="$cfg_pci
+				$value"
+			;;
+		dmi)
+			cfg_dmi="$cfg_dmi
 				$value"
 			;;
 		'#'*|'')
@@ -525,10 +628,9 @@ for cfg in $(echo "${configs}"); do
 		cfg_mc_present=0
 
 		for p in $(printf "%s" "$cfg_path"); do
-			{ /usr/bin/find "$MC_CAVEATS_DATA_DIR/$cfg" \
-				-path "$MC_CAVEATS_DATA_DIR/$cfg/$p" -print0;
-			  /bin/true; } \
-			    | /bin/grep -zFxq "$cpu_mc_path" \
+			/usr/bin/find "$MC_CAVEATS_DATA_DIR/$cfg" \
+				-path "$MC_CAVEATS_DATA_DIR/$cfg/$p" -print0 \
+			    | /bin/grep -zFxc "$cpu_mc_path" > /dev/null \
 			    || continue
 
 			cfg_mc_present=1
@@ -634,6 +736,29 @@ for cfg in $(echo "${configs}"); do
 		[ -z "${pci_line#* }" ] || {
 			debug "PCI configuration word check '${pci_line#* }'" \
 			      "failed (with return code ${pci_line%% *})"
+			fail
+			continue
+		}
+	fi
+
+	# Check DMI data if model filter is enabled
+	# Note that the model filter check is done inside check_pci_config_val
+	# based on the 'mode=' parameter.
+	if [ -n "$cfg_dmi" ]; then
+		dmi_line="$(printf "%s\n" "$cfg_dmi" | while read -r dmi_line
+			do
+				[ -n "$dmi_line" ] || continue
+				dmi_res=$(check_dmi_val "$dmi_line" \
+							"$match_model")
+				[ 0 != "$dmi_res" ] || continue
+				echo "$dmi_res $dmi_line"
+				break
+			done
+			echo "0 ")"
+
+		[ -z "${dmi_line#* }" ] || {
+			debug "DMI data check '${dmi_line#* }'" \
+			      "failed (with return code ${dmi_line%% *})"
 			fail
 			continue
 		}
