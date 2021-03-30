@@ -127,23 +127,41 @@ for f in $(grep -E '/intel-ucode.*/[0-9a-f][0-9a-f]-[0-9a-f][0-9a-f]-[0-9a-f][0-
 
 		# Generate tags with codename information, in case
 		# it is available
-		cpuid_up="$(echo "$cpuid" | tr 'a-z' 'A-Z')"
 		if [ -e "$CODENAMES" ]; then
-			grep '	'"$cpuid_up"'	' "$CODENAMES" \
-			| while IFS=$'\t' read segm int_fname codename stepping candidate_pf rest; do
+			cpuid_up="$(echo "$cpuid" | tr 'a-z' 'A-Z')"
+			cpuid_short="$(printf "%x" "0x$cpuid")"
+			(grep '	'"$cpuid_up"'	' "$CODENAMES" || :; grep ';'"$cpuid_short"';' "$CODENAMES" || :) \
+			| while IFS=$';\t' read segm int_fname codename stepping candidate_pf cpuid_cn cname variants rest; do
+				[ "x${segm###}" = "x$segm" ] || continue
+				[ -n "${segm}" ] || continue
 				codename=$(echo "$codename" | tr ' (),' '_[];')
 				candidate_pf=$(printf "%u" "0x${candidate_pf}")
-				[ \( 0 -ne "$pf_mask" \) -a \
-				  \( "$candidate_pf" -ne "$((candidate_pf & pf_mask))" \) ] || { \
-					printf "iucode_rev(fname:%s;cpuid:%s;pf_mask:0x%x;segment:\"%s\";codename:\"%s\";stepping:\"%s\";pf_model:0x%x) = %s\n" \
-						"$ucode_fname" "$cpuid" "$pf_mask" \
-						"$segm" "$codename" "$stepping" "$candidate_pf" \
-						"$rev";
-					printf "iucode_date(fname:%s;cpuid:%s;pf_mask:0x%x;segment:\"%s\";codename:\"%s\";stepping:\"%s\";pf_model:0x%x) = %s.%s.%s\n" \
-						"$ucode_fname" "$cpuid" "$pf_mask" \
-						"$segm" "$codename" "$stepping" "$candidate_pf" \
-						"$date_y" "$date_m" "$date_d";
-				  }
+				(IFS=','; for s in $stepping; do
+					[ \( 0 -ne "$pf_mask" \) -a \
+					  \( 0 -eq "$((candidate_pf & pf_mask))" \) ] || { \
+						printf "iucode_rev(fname:%s;cpuid:%s;pf_mask:0x%x;segment:\"%s\";codename:\"%s\";stepping:\"%s\";pf_model:0x%x) = %s\n" \
+							"$ucode_fname" "$cpuid" "$pf_mask" \
+							"$segm" "$codename" "$s" "$candidate_pf" \
+							"$rev";
+						printf "iucode_date(fname:%s;cpuid:%s;pf_mask:0x%x;segment:\"%s\";codename:\"%s\";stepping:\"%s\";pf_model:0x%x) = %s.%s.%s\n" \
+							"$ucode_fname" "$cpuid" "$pf_mask" \
+							"$segm" "$codename" "$s" "$candidate_pf" \
+							"$date_y" "$date_m" "$date_d";
+						if [ "$cpuid_short" = "$cpuid_cn" -a -n "$variants" ]; then
+							(IFS=','; for v in $variants; do
+								v=$(echo "$v" | tr ' (),' '_[];')
+								printf "iucode_rev(fname:%s;cpuid:%s;pf_mask:0x%x;segment:\"%s\";codename:\"%s_%s\";stepping:\"%s\";pf_model:0x%x) = %s\n" \
+									"$ucode_fname" "$cpuid" "$pf_mask" \
+									"$segm" "$codename" "$v" "$s" "$candidate_pf" \
+									"$rev";
+								printf "iucode_date(fname:%s;cpuid:%s;pf_mask:0x%x;segment:\"%s\";codename:\"%s_%s\";stepping:\"%s\";pf_model:0x%x) = %s.%s.%s\n" \
+									"$ucode_fname" "$cpuid" "$pf_mask" \
+									"$segm" "$codename" "$v" "$s" "$candidate_pf" \
+									"$date_y" "$date_m" "$date_d";
+							done)
+						fi
+					  }
+				done)
 			done
 		fi
 

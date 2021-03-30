@@ -628,10 +628,9 @@ for cfg in $(echo "${configs}"); do
 		cfg_mc_present=0
 
 		for p in $(printf "%s" "$cfg_path"); do
-			{ /usr/bin/find "$MC_CAVEATS_DATA_DIR/$cfg" \
-				-path "$MC_CAVEATS_DATA_DIR/$cfg/$p" -print0;
-			  /bin/true; } \
-			    | /bin/grep -zFxq "$cpu_mc_path" \
+			/usr/bin/find "$MC_CAVEATS_DATA_DIR/$cfg" \
+				-path "$MC_CAVEATS_DATA_DIR/$cfg/$p" -print0 \
+			    | /bin/grep -zFxc "$cpu_mc_path" > /dev/null \
 			    || continue
 
 			cfg_mc_present=1
