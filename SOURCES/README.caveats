@@ -89,6 +89,75 @@ installation or removal of a kernel RPM in order to provide microcode files
 for newly installed kernels and cleanup symlinks for the uninstalled ones.
 
 
+Microcode file structure
+------------------------
+Intel x86 CPU microcode file (that is, one that can be directly consumed
+by the CPU/kernel, and not its text representation such as used in microcode.dat
+files) is a bundle of concatenated microcode blobs.  Each blob has a header,
+payload, and an optional additional data, as follows (for additional information
+please refer to "Intel® 64 and IA-32 Architectures Software Developer’s Manual"
+[1], Volume 3A, Section 9.11.1 "Microcode Update"):
+ * Header (48 bytes)
+    * Header version (unsigned 32-bit integer): version number of the update
+      header.  Must be 0x1.
+    * Microcode revision (signed 32-bit integer)
+    * Microcode date (unsigned 32-bit integer): encoded as BCD in mmddyyyy format
+      (0x03141592 is 1592-03-14 in ISO 8601)
+    * CPU signature (unsigned 32-bit integer): CPU ID, as provided
+      by the CPUID (EAX = 0x1) instruction in the EAX register:
+       * bits 31..28: reserved
+       * bits 27..20: "Extended Family", summed with the Family field value
+       * bits 19..16: "Extended Model", bits 7..4 of the CPU model
+       * bits 15..14: reserved
+       * bits 13..12: "Processor Type", non-zero value (other than the "primary
+         processor") so far used only for the Deschutes (Pentium II) CPU family,
+         with the processor type of 1, to signify it is an Overdrive processor:
+         CPUID 0x1632.
+       * bits 11..08: Family, summed with the Extended Family field value
+       * bits 07..04: Model (bits 3..0)
+       * bits 03..00: Stepping
+      In short, microcode file with Family-Model-Stepping of uv-wx-0z corresponds
+      to CPUID 0x0TUw0Vxz, where uv = TU + V, with V usually being 0xF when
+      uv >= 16; with Family being 6 on most of recent Intel CPUs this transforms
+      into 0x000w06xz.  Please also refer to README.intel-ucode, section "About
+      Processor Signature, Family, Model, Stepping and Platform ID"
+      for additional information.
+    * Checksum (unsigned 32-bit integer): correct if sum (in base 1 << 32) of all
+      the 32-bit integers comprising the microcode amounts to 0.
+    * Loader version (unsigned 32-bit integer): 0x1.
+    * Platform ID mask (unsigned 32-bit integer): lower 8 bits indicate the set
+      of possible values of bits 52..50 of MSR 0x17 ("Platform ID").  In old
+      (up to Pentium II) microcode blobs the mask may be zero.
+    * Data size (unsigned 32-bit integer): size of the Payload in bytes,
+      has to be divisible by 4.  0 means 2000.
+    * Total size (unsigned 32-bit integer): total microcode blob size (including
+      header and extended header), has to be divisible by 1024.  0 means 2048.
+    * Reserved (12 bytes).
+ * Payload
+ * Additional data (optional, 20 + 12 * n bytes)
+    * Extended signature table header (20 bytes)
+       * Extended signature count (unsigned 32-bit integer)
+       * Checksum (unsigned 32-bit integer): correct if sum (in base 1 << 32)
+         of all the 32-bit integers comprising the extender signature table
+         amounts to 0.
+       * Reserved (12 bytes).
+    * Extended signature (12 bytes each)
+       * CPU signature (unsigned 32-bit integer): see the description of the CPU
+         signature field in the Header above.
+       * Platform ID mask (unsigned 32-bit integer): see the description
+         of the Platform ID mask field in the Header above.
+       * Checksum (unsigned 32-bit integer): correct if sum (in base 1<< 32)
+         of all the 32-bit integers comprising the Header (with CPU signature
+         and Platform ID mask fields replaced with the values from this signature)
+         and the Payload amounts to 0.  Note that since External signature table
+         header has its own checksum, sum of all its 32-bit values amounts to 0,
+         so the Checksum in the Header and in the Extended signature will be
+         the same if the values of CPU signature and Platform ID mask fields
+         are the same,
+
+[1] https://software.intel.com/content/www/us/en/develop/download/intel-64-and-ia-32-architectures-sdm-combined-volumes-1-2a-2b-2c-2d-3a-3b-3c-3d-and-4.html
+
+
 Caveat configuration
 --------------------
 There is a directory for each caveat under
@@ -156,10 +225,6 @@ separated by white space.  Currently, the following options are supported:
    configuration. Argument for the argument is a list of stages ("early",
    "late") for which the caveat should be disable. The configuration option
    can be provided multiple times in a configuration file.
- * "blacklist" is a marker for a start of list of blacklisted model names,
-   one model name per line. The model name of the running CPU (as reported
-   in /proc/cpuinfo) is compared against the names in the provided list, and,
-   if there is a match, caveat check fails.
  * "pci_config_val" performs check for specific values in selected parts
    of configuration space of specified PCI devices.  If "-m" option
    is not specified, then the actual check is skipped, and the check returns
