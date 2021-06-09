@@ -165,7 +165,7 @@ check_pci_config_val()
 	local checked=0 matched=0 path=''
 	local dev_path dev_vid dev_did dev_val
 	local opts="${1:-}"
-	local match_model="${2:0}"
+	local match_model="${2:-0}"
 
 	set -- $1
 	while [ "$#" -gt 0 ]; do
@@ -288,7 +288,7 @@ check_dmi_val()
 {
 	local key= val= mode='success-equal' nm_mode='success'
 	local opts="${1:-}" opt= opt_=
-	local match_model="${2:0}"
+	local match_model="${2:-0}"
 
 	local valid_keys=" bios_date bios_vendor bios_version board_asset_tag board_name board_serial board_vendor board_version chassis_asset_tag chassis_serial chassis_type chassis_vendor chassis_version product_family product_name product_serial product_uuid product_version sys_vendor "
 	local success=1
@@ -341,7 +341,7 @@ check_dmi_val()
 		exit
 	}
 
-	file_val="$(cat "/sys/devices/virtual/dmi/id/${key}")"
+	file_val="$(/bin/cat "/sys/devices/virtual/dmi/id/${key}")"
 
 	[ "x${val}" = "x${file_val}" ] || success=0
 
@@ -386,6 +386,12 @@ get_mc_path()
 	AuthenticAMD)
 		echo "amd-ucode/$2"
 		;;
+	*)
+		# We actually only support Intel ucode, but things may break
+		# if nothing is printed (input would be gotten from stdin
+		# otherwise).
+		echo "invalid"
+		;;
 	esac
 }
 
@@ -394,8 +400,12 @@ get_mc_ver()
 	/bin/sed -rn '1,/^$/s/^microcode[[:space:]]*: (.*)$/\1/p' /proc/cpuinfo
 }
 
+# fail [CHECK_ONLY]
 fail()
 {
+	check_only="${1:-0}"
+	[ 0 = "$check_only" ] || return
+
 	ret=1
 
 	fail_cfgs="$fail_cfgs $cfg"
@@ -467,34 +477,44 @@ else
 	stage="late"
 fi
 
-
-for cfg in $(echo "${configs}"); do
-	dir="$MC_CAVEATS_DATA_DIR/$cfg"
+# check_caveat CFG [CHECK_ONLY]
+# changes ret_paths, ok_paths, fail_paths, ret_cfgs, ok_cfgs, fail_cfgs,
+# skip_cfgs if CHECK_ONLY is set to 0 (default).
+# Return value:
+#  0 - check is successful
+#  1 - check has been failed
+#  2 - configuration has been skipped
+check_caveat() {
+	local cfg="$1"
+	local check_only="${2:-0}"
+	local dir="$MC_CAVEATS_DATA_DIR/$cfg"
 
 	# We add cfg to the skip list first and then, if we do not skip it,
 	# we remove the configuration from the list.
-	skip_cfgs="$skip_cfgs $cfg"
+	[ 0 != "$check_only" ] || skip_cfgs="$skip_cfgs $cfg"
 
 	[ -r "${dir}/readme" ] || {
 		debug "File 'readme' in ${dir} is not found, skipping"
-		continue
+		return 2
 	}
 
 	[ -r "${dir}/config" ] || {
 		debug "File 'config' in ${dir} is not found, skipping"
-		continue
+		return 2
 	}
 
-	cfg_model=
-	cfg_vendor=
-	cfg_path=
-	cfg_kvers=
-	cfg_kvers_early=
-	cfg_blacklist=
-	cfg_mc_min_ver_late=
-	cfg_disable=
-	cfg_pci=
-	cfg_dmi=
+	local cfg_model=
+	local cfg_vendor=
+	local cfg_path=
+	local cfg_kvers=
+	local cfg_kvers_early=
+	local cfg_mc_min_ver_late=
+	local cfg_disable=
+	local cfg_pci=
+	local cfg_dmi=
+
+	local key
+	local value
 
 	while read -r key value; do
 		case "$key" in
@@ -519,13 +539,6 @@ for cfg in $(echo "${configs}"); do
 		disable)
 			cfg_disable="$cfg_disable $value "
 			;;
-		blacklist)
-			cfg_blacklist=1
-			# "blacklist" is special: it stops entity parsing,
-			# and the rest of file is a list of blacklisted model
-			# names.
-			break
-			;;
 		pci_config_val)
 			cfg_pci="$cfg_pci
 				$value"
@@ -544,12 +557,7 @@ for cfg in $(echo "${configs}"); do
 		esac
 	done < "${dir}/config"
 
-	[ -z "${cfg_blacklist}" ] || \
-		cfg_blacklist=$(/bin/sed -n '/^blacklist$/,$p' "${dir}/config" |
-					/usr/bin/tail -n +2)
-
 	debug "${cfg}: model '$cfg_model', path '$cfg_path', kvers '$cfg_kvers'"
-	debug "${cfg}: blacklist '$cfg_blacklist'"
 
 	# Check for override files in the following order:
 	#  - disallow early/late specific caveat for specific kernel
@@ -570,10 +578,10 @@ for cfg in $(echo "${configs}"); do
 	#  - force early/late everyhting
 	#  - disallow everything
 	#  - force everyhting
-	ignore_cfg=0
-	force_cfg=0
-	override_file=""
-	overrides="
+	local ignore_cfg=0
+	local force_cfg=0
+	local override_file=""
+	local overrides="
 	0:$FW_DIR/$kver/disallow-$stage-$cfg
 	1:$FW_DIR/$kver/force-$stage-$cfg
 	0:$FW_DIR/$kver/disallow-$cfg
@@ -590,6 +598,9 @@ for cfg in $(echo "${configs}"); do
 	1:$CFG_DIR/force-$stage
 	0:$CFG_DIR/disallow
 	1:$CFG_DIR/force"
+	local o
+	local o_force
+	local override_file
 	for o in $(echo "$overrides"); do
 		o_force=${o%%:*}
 		override_file=${o#$o_force:}
@@ -608,7 +619,7 @@ for cfg in $(echo "${configs}"); do
 	[ 0 -eq "$ignore_cfg" ] || {
 		debug "Configuration \"$cfg\" is ignored due to presence of" \
 		      "\"$override_file\"."
-		continue
+		return 2
 	}
 
 	# Check model if model filter is enabled
@@ -617,11 +628,13 @@ for cfg in $(echo "${configs}"); do
 			debug "Current CPU model '$cpu_model' doesn't" \
 			      "match configuration CPU model '$cfg_model'," \
 			      "skipping"
-			continue
+			return 2
 		}
 	fi
 
 	# Check paths if model filter is enabled
+	local cpu_mc_path
+	local cfg_mc_present
 	if [ 1 -eq "$match_model" -a  -n "$cfg_path" ]; then
 		cpu_mc_path="$MC_CAVEATS_DATA_DIR/$cfg/$(get_mc_path \
 			"$cpu_vendor" "${cpu_model#* }")"
@@ -640,7 +653,7 @@ for cfg in $(echo "${configs}"); do
 		[ 1 = "$cfg_mc_present" ] || {
 			debug "No matching microcode files in '$cfg_path'" \
 			      "for CPU model '$cpu_model', skipping"
-			continue
+			return 2
 		}
 	fi
 
@@ -650,30 +663,34 @@ for cfg in $(echo "${configs}"); do
 			debug "Current CPU vendor '$cpu_vendor' doesn't" \
 			      "match configuration CPU vendor '$cfg_vendor'," \
 			      "skipping"
-			continue
+			return 2
 		}
 	fi
 
 	# Check configuration files
 
-	ret_cfgs="$ret_cfgs $cfg"
-	ret_paths="$ret_paths $cfg_path"
-	skip_cfgs="${skip_cfgs% $cfg}"
+	[ 0 != "$check_only" ] || {
+		ret_cfgs="$ret_cfgs $cfg"
+		ret_paths="$ret_paths $cfg_path"
+		skip_cfgs="${skip_cfgs% $cfg}"
+	}
 
 	[ 0 -eq "$force_cfg" ] || {
 		debug "Checks for configuration \"$cfg\" are ignored due to" \
 		      "presence of \"$override_file\"."
 
-		ok_cfgs="$ok_cfgs $cfg"
-		ok_paths="$ok_paths $cfg_path"
+		[ 0 != "$check_only" ] || {
+			ok_cfgs="$ok_cfgs $cfg"
+			ok_paths="$ok_paths $cfg_path"
+		}
 
-		continue
+		return 0
 	}
 
 	[ "x${cfg_disable%%* $stage *}" = "x$cfg_disable" ] || {
 		debug "${cfg}: caveat is disabled in configuration"
-		fail
-		continue
+		fail "$check_only"
+		return 1
 	}
 
 	# Check late load kernel version
@@ -681,8 +698,8 @@ for cfg in $(echo "${configs}"); do
 		check_kver "$kver" $cfg_kvers || {
 			debug "${cfg}: late load kernel version check for" \
 			      " '$kver' against '$cfg_kvers' failed"
-			fail
-			continue
+			fail "$check_only"
+			return 1
 		}
 	fi
 
@@ -691,17 +708,8 @@ for cfg in $(echo "${configs}"); do
 		check_kver "$kver" $cfg_kvers_early || {
 			debug "${cfg}: early load kernel version check for" \
 			      "'$kver' against '$cfg_kvers_early' failed"
-			fail
-			continue
-		}
-	fi
-
-	# Check model blacklist
-	if [ -n "$cfg_blacklist" ]; then
-		echo "$cfg_blacklist" | /bin/grep -vqFx "${cpu_model_name}" || {
-			debug "${cfg}: model '${cpu_model_name}' is blacklisted"
-			fail
-			continue
+			fail "$check_only"
+			return 1
 		}
 	fi
 
@@ -714,8 +722,8 @@ for cfg in $(echo "${configs}"); do
 			debug "${cfg}: CPU microcode version $cpu_mc_ver" \
 			      "failed check (should be at least" \
 			      "${cfg_mc_min_ver_late})"
-			fail
-			continue
+			fail "$check_only"
+			return 1
 		}
 	fi
 
@@ -736,8 +744,8 @@ for cfg in $(echo "${configs}"); do
 		[ -z "${pci_line#* }" ] || {
 			debug "PCI configuration word check '${pci_line#* }'" \
 			      "failed (with return code ${pci_line%% *})"
-			fail
-			continue
+			fail "$check_only"
+			return 1
 		}
 	fi
 
@@ -759,13 +767,21 @@ for cfg in $(echo "${configs}"); do
 		[ -z "${dmi_line#* }" ] || {
 			debug "DMI data check '${dmi_line#* }'" \
 			      "failed (with return code ${dmi_line%% *})"
-			fail
-			continue
+			fail "$check_only"
+			return 1
 		}
 	fi
 
-	ok_cfgs="$ok_cfgs $cfg"
-	ok_paths="$ok_paths $cfg_path"
+	[ 0 != "$check_only" ] || {
+		ok_cfgs="$ok_cfgs $cfg"
+		ok_paths="$ok_paths $cfg_path"
+	}
+
+	return 0
+}
+
+for cfg in $(echo "${configs}"); do
+	check_caveat "$cfg" || :
 done
 
 [ 0 -eq "$print_disclaimers" ] || exit 0
