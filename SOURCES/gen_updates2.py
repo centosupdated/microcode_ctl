@@ -3,6 +3,7 @@
 
 import argparse
 import errno
+import fnmatch
 import io
 import itertools
 import os
@@ -10,6 +11,7 @@ import re
 import shutil
 import struct
 import sys
+import tarfile
 import tempfile
 from subprocess import PIPE, Popen, STDOUT
 
@@ -34,6 +36,7 @@ except:
 
 log_level = 0
 print_date = False
+file_glob = ["*??-??-??", "*microcode*.dat"]
 
 
 def log_status(msg, level=0):
@@ -96,13 +99,15 @@ def file_walk(args, yield_dirs=False):
 
 
 def cpuid_fname(c):
+    # Note that the Extended Family is summed up with the Family,
+    # while the Extended Model is concatenated with the Model.
     return "%02x-%02x-%02x" % (
-        ((c >> 16) & 0xff0) + ((c >> 8) & 0xf),
+        ((c >> 20) & 0xff) + ((c >> 8) & 0xf),
         ((c >> 12) & 0xf0) + ((c >> 4) & 0xf),
         c & 0xf)
 
 
-def read_revs_dir(path, src=None, ret=None):
+def read_revs_dir(path, args, src=None, ret=None):
     if ret is None:
         ret = []
 
@@ -156,18 +161,24 @@ def read_revs_dir(path, src=None, ret=None):
                         while cur_offs < offs + hdr[8] \
                                 and ext_sig_cnt <= ext_tbl[0]:
                             ext_sig = struct.unpack("III", f.read(12))
-                            ret.append({"path": rp, "src": src or path,
-                                        "cpuid": ext_sig[0], "pf": ext_sig[1],
-                                        "rev": hdr[1], "date": hdr[2],
-                                        "offs": offs, "ext_offs": cur_offs,
-                                        "cksum": hdr[4],
-                                        "ext_cksum": ext_sig[2],
-                                        "data_size": hdr[7],
-                                        "total_size": hdr[8]})
+                            ignore = args.ignore_ext_dups and \
+                                (ext_sig[0] == hdr[3])
+                            if not ignore:
+                                ret.append({"path": rp, "src": src or path,
+                                            "cpuid": ext_sig[0],
+                                            "pf": ext_sig[1],
+                                            "rev": hdr[1], "date": hdr[2],
+                                            "offs": offs, "ext_offs": cur_offs,
+                                            "cksum": hdr[4],
+                                            "ext_cksum": ext_sig[2],
+                                            "data_size": hdr[7],
+                                            "total_size": hdr[8]})
                             log_status(("Got ext sig %#x/%#x for " +
-                                        "%s:%#x:%#x/%#x") %
-                                       (ext_sig[0], ext_sig[1], rp, offs,
-                                        hdr[3], hdr[6]), level=2)
+                                        "%s:%#x:%#x/%#x%s") %
+                                       (ext_sig[0], ext_sig[1],
+                                        rp, offs, hdr[3], hdr[6],
+                                        " (ignored)" if ignore else ""),
+                                       level=2)
 
                             cur_offs += 12
                             ext_sig_cnt += 1
@@ -180,7 +191,7 @@ def read_revs_dir(path, src=None, ret=None):
     return ret
 
 
-def read_revs_rpm(path, ret=None):
+def read_revs_rpm(path, args, ret=None):
     if ret is None:
         ret = []
 
@@ -191,7 +202,7 @@ def read_revs_rpm(path, ret=None):
 
     rpm2cpio = Popen(args=["rpm2cpio", path], stdout=PIPE, stderr=PIPE,
                      close_fds=True)
-    cpio = Popen(args=["cpio", "-idmv", "*??-??-??", "*microcode*.dat"],
+    cpio = Popen(args=["cpio", "-idmv"] + file_glob,
                  cwd=dir_tmp, stdin=rpm2cpio.stdout,
                  stdout=PIPE, stderr=STDOUT)
     out, cpio_stderr = cpio.communicate()
@@ -210,20 +221,58 @@ def read_revs_rpm(path, ret=None):
         log_info("cpio stderr:\n%s" % cpio_stderr, level=3)
 
     if rpm2cpio_ret == 0 and cpio_ret == 0:
-        ret = read_revs_dir(dir_tmp, path)
+        ret = read_revs_dir(dir_tmp, args, path)
 
     shutil.rmtree(dir_tmp)
 
     return ret
 
 
-def read_revs(path, ret=None):
+def read_revs_tar(path, args, ret=None):
+    if ret is None:
+        ret = []
+
+    dir_tmp = tempfile.mkdtemp()
+
+    log_status("Trying to extract files from tarball \"%s\"..." % path,
+               level=1)
+
+    try:
+        with tarfile.open(path, "r:*") as tar:
+            for ti in tar:
+                if any(fnmatch.fnmatchcase(ti.name, p) for p in file_glob):
+                    d = os.path.normpath(os.path.join("/",
+                                         os.path.dirname(ti.name)))
+                    # For now, strip exactl one level
+                    d = os.path.join(*(d.split(os.path.sep)[2:]))
+                    n = os.path.join(d, os.path.basename(ti.name))
+
+                    if not os.path.exists(d):
+                        os.makedirs(d)
+                    t = tar.extractfile(ti)
+                    with open(n, "wb") as f:
+                        shutil.copyfileobj(t, f)
+                    t.close()
+
+        ret = read_revs_dir(dir_tmp, args, path)
+    except Exception as err:
+        log_error("Error while reading \"%s\" as a tarball: \"%s\"" %
+                  (path, str(err)))
+
+    shutil.rmtree(dir_tmp)
+
+    return ret
+
+
+def read_revs(path, args, ret=None):
     if ret is None:
         ret = []
     if os.path.isdir(path):
-        return read_revs_dir(path, ret)
+        return read_revs_dir(path, args, ret)
+    elif tarfile.is_tarfile(path):
+        return read_revs_tar(path, args, ret)
     else:
-        return read_revs_rpm(path, ret)
+        return read_revs_rpm(path, args, ret)
 
 
 def gen_mc_map(mc_data, merge=False, merge_path=False):
@@ -307,7 +356,8 @@ class mcnm:
     MCNM_CODENAME = 4
 
 
-def get_mc_cnames(mc, cmap, mode=mcnm.MCNM_ABBREV):
+def get_mc_cnames(mc, cmap, mode=mcnm.MCNM_ABBREV, stringify=True,
+                  segment=False):
     if not isinstance(mc, dict):
         mc = mc_from_mc_key(mc)
     sig = mc["cpuid"]
@@ -350,6 +400,9 @@ def get_mc_cnames(mc, cmap, mode=mcnm.MCNM_ABBREV):
         else:
             cname = c["codename"]
 
+        if segment:
+            cname = c["segment"] + " " + cname
+
         if cname not in suffices:
             suffices[cname] = set()
         if "variant" in c and c["variant"]:
@@ -361,28 +414,28 @@ def get_mc_cnames(mc, cmap, mode=mcnm.MCNM_ABBREV):
             steppings[cname] |= set(c["stepping"])
 
     for cname in sorted(steppings.keys()):
-        cname_str = cname
+        cname_res = [cname]
         if len(suffices[cname]):
-            cname_str += "-" + "/".join(sorted(suffices[cname]))
+            cname_res[0] += "-" + "/".join(sorted(suffices[cname]))
         if len(steppings[cname]):
-            cname_str += " " + "/".join(sorted(steppings[cname]))
-        res.append(cname_str)
+            cname_res.append("/".join(sorted(steppings[cname])))
+        res.append(" ".join(cname_res) if stringify else cname_res)
 
-    return ", ".join(res) or None
+    return (", ".join(res) or None) if stringify else res
 
 
 def mc_from_mc_key(k):
     return dict(zip(("path", "cpuid", "pf"), k))
 
 
-def mc_path(mc, pf_sfx=True, midword=None, cmap=None):
+def mc_path(mc, pf_sfx=True, midword=None, cmap=None, cname_segment=False):
     if not isinstance(mc, dict):
         mc = mc_from_mc_key(mc)
     path = mc_stripped_path(mc) if mc["path"] is not None else None
     cpuid_fn = cpuid_fname(mc["cpuid"])
     fname = os.path.basename(mc["path"] or cpuid_fn)
     midword = "" if midword is None else " " + midword
-    cname = get_mc_cnames(mc, cmap)
+    cname = get_mc_cnames(mc, cmap, segment=cname_segment)
     cname_str = " (" + cname + ")" if cname else ""
 
     if pf_sfx:
@@ -492,28 +545,92 @@ def mc_rev(mc, date=None):
         return "%#x" % rev
 
 
-def print_changelog(clog, cmap, args):
-    for e, old, new in sorted(clog):
+def print_changelog_rpm(clog, cmap, args):
+    for e, old, new in clog:
+        mc_str = mc_path(new if e == ChangeLogEntry.ADDED else old,
+                         midword="microcode",
+                         cmap=cmap, cname_segment=args.segment)
+
         if e == ChangeLogEntry.ADDED:
-            print("Addition of %s at revision %s" %
-                  (mc_path(new, midword="microcode", cmap=cmap), mc_rev(new)))
+            print("Addition of %s at revision %s" % (mc_str, mc_rev(new)))
         elif e == ChangeLogEntry.REMOVED:
-            print("Removal of %s at revision %s" %
-                  (mc_path(old, midword="microcode", cmap=cmap), mc_rev(old)))
+            print("Removal of %s at revision %s" % (mc_str, mc_rev(old)))
         elif e == ChangeLogEntry.UPDATED:
             print("Update of %s from revision %s up to %s" %
-                  (mc_path(old, midword="microcode", cmap=cmap),
-                   mc_rev(old), mc_rev(new)))
+                  (mc_str, mc_rev(old), mc_rev(new)))
         elif e == ChangeLogEntry.DOWNGRADED:
                 print("Downgrade of %s from revision %s down to %s" %
-                      (mc_path(old, midword="microcode", cmap=cmap),
-                       mc_rev(old), mc_rev(new)))
+                      (mc_str, mc_rev(old), mc_rev(new)))
         elif e == ChangeLogEntry.OTHER:
             print("Other change in %s:" % old["path"])
             print("  old: %#x/%#x: rev %s (offs %#x)" %
                   (old["cpuid"], old["pf"], mc_rev(old), old["offs"]))
             print("  new: %#x/%#x: rev %s (offs %#x)" %
                   (new["cpuid"], new["pf"], mc_rev(new), new["offs"]))
+
+
+def print_changelog_intel(clog, cmap, args):
+    def clog_sort_key(x):
+        res = str(x[0])
+
+        if x[0] != ChangeLogEntry.ADDED:
+            res += "%08x%02x" % (x[1]["cpuid"], x[1]["pf"])
+        else:
+            res += "0" * 10
+
+        if x[0] != ChangeLogEntry.REMOVED:
+            res += "%08x%02x" % (x[2]["cpuid"], x[2]["pf"])
+        else:
+            res += "0" * 10
+
+        return res
+
+    sorted_clog = sorted(clog, key=clog_sort_key)
+    sections = (("New Platforms",     (ChangeLogEntry.ADDED, )),
+                ("Updated Platforms", (ChangeLogEntry.UPDATED,
+                                       ChangeLogEntry.DOWNGRADED)),
+                ("Removed Platforms", (ChangeLogEntry.REMOVED, )))
+
+    def print_line(e, old, new, types):
+        if e not in types:
+            return
+
+        if not print_line.hdr:
+            print("""
+| Processor      | Stepping | F-M-S/PI    | Old Ver  | New Ver  | Products
+|:---------------|:---------|:------------|:---------|:---------|:---------""")
+            print_line.hdr = True
+
+        mc = new if e == ChangeLogEntry.ADDED else old
+        cnames = get_mc_cnames(mc, cmap, stringify=False,
+                               segment=args.segment) or (("???", ""), )
+        for cn in cnames:
+            cname = cn[0]
+            stepping = cn[1] if len(cn) > 1 else ""
+        print("| %-14s | %-8s | %8s/%02x | %8s | %8s | %s" %
+              (cname,
+               stepping,
+               cpuid_fname(mc["cpuid"]), mc["pf"],
+               ("%08x" % old["rev"]) if e != ChangeLogEntry.ADDED else "",
+               ("%08x" % new["rev"]) if e != ChangeLogEntry.REMOVED else "",
+               get_mc_cnames(mc, cmap, mode=mcnm.MCNM_FAMILIES,
+                             segment=args.segment) or ""))
+
+    for h, types in sections:
+        print("\n### %s" % h)
+        print_line.hdr = False
+        for e, old, new in sorted_clog:
+            print_line(e, old, new, types)
+
+
+def print_changelog(clog, cmap, args):
+    if args.format == "rpm":
+        print_changelog_rpm(clog, cmap, args)
+    elif args.format == "intel":
+        print_changelog_intel(clog, cmap, args)
+    else:
+        log_error(("unknown changelog format: \"%s\". " +
+                   "Supported formats are: rpm, intel.") % args.format)
 
 
 class TableStyles:
@@ -552,9 +669,9 @@ def print_summary(revs, cmap, args):
 
     header = []
     if args.header:
-        header.append(["Path", "Offset", "Ext. Offset", "CPUID",
-                       "Platform ID Mask", "Revision", "Date", "Checksum",
-                       "Codenames"] +
+        header.append(["Path", "Offset", "Ext. Offset", "Data Size",
+                       "Total Size", "CPUID", "Platform ID Mask", "Revision",
+                       "Date", "Checksum", "Codenames"] +
                       (["Models"] if args.models else []))
     tbl = []
     for k in sorted(m.keys()):
@@ -562,14 +679,19 @@ def print_summary(revs, cmap, args):
             tbl.append([mc_stripped_path(mc),
                         "0x%x" % mc["offs"],
                         "0x%x" % mc["ext_offs"] if "ext_offs" in mc else "-",
+                        "0x%05x" % mc["data_size"],
+                        "0x%05x" % mc["total_size"],
                         "0x%05x" % mc["cpuid"],
                         "0x%02x" % mc["pf"],
                         mc_rev(mc, date=False),
                         mc_date(mc),
-                        "0x%08x" % mc["cksum"],
-                        get_mc_cnames(mc, cmap, cnames_mode) or ""] +
+                        "0x%08x" % (mc["ext_cksum"]
+                                    if "ext_cksum" in mc else mc["cksum"]),
+                        get_mc_cnames(mc, cmap, cnames_mode,
+                                      segment=args.segment) or ""] +
                        ([get_mc_cnames(mc, cmap,
-                                       mcnm.MCNM_FAMILIES_MODELS)]
+                                       mcnm.MCNM_FAMILIES_MODELS,
+                                       segment=args.segment)]
                         if args.models else []))
 
     print_table(tbl, header, style=TableStyles.TS_FANCY)
@@ -685,7 +807,7 @@ def print_discrepancies(rev_map, deps, cmap, args):
 
         if print_out and print_date:
             if args.models:
-                out.append(get_mc_cnames(s, cmap) or "")
+                out.append(get_mc_cnames(s, cmap, segment=args.segment) or "")
             tbl.append(out)
 
     print_table(tbl, header, style=TableStyles.TS_FANCY)
@@ -694,7 +816,7 @@ def print_discrepancies(rev_map, deps, cmap, args):
 def cmd_summary(args):
     revs = []
     for p in args.filelist:
-        revs = read_revs(p, ret=revs)
+        revs = read_revs(p, args, ret=revs)
 
     codenames_map = read_codenames_file(args.codenames)
 
@@ -708,8 +830,8 @@ def cmd_changelog(args):
     base_path = args.filelist[0]
     upd_path = args.filelist[1]
 
-    base = read_revs(base_path)
-    upd = read_revs(upd_path)
+    base = read_revs(base_path, args)
+    upd = read_revs(upd_path, args)
 
     print_changelog(gen_changelog(base, upd), codenames_map, args)
 
@@ -750,7 +872,7 @@ def cmd_discrepancies(args):
                       (orig_path, dep))
             return 1
         deps.append((path, name, deps[dep][0] if dep is not None else None))
-        rev_map[path] = gen_fn_map(read_revs(path), merge=args.merge,
+        rev_map[path] = gen_fn_map(read_revs(path, args), merge=args.merge,
                                    merge_path=True)
 
     print_discrepancies(rev_map, deps, codenames_map, args)
@@ -766,6 +888,22 @@ def parse_cli():
                              help="Code names file")
     root_parser.add_argument("-v", "--verbose", action="count", default=0,
                              help="Increase output verbosity")
+    root_parser.add_argument("-E", "--no-ignore-ext-duplicates",
+                             action="store_const", dest="ignore_ext_dups",
+                             default=False, const=False,
+                             help="Do not ignore duplicates of the main " +
+                                  "signature in the extended signature header")
+    root_parser.add_argument("-e", "--ignore-ext-duplicates",
+                             action="store_const", dest="ignore_ext_dups",
+                             const=True,
+                             help="Ignore duplicates of the main signature " +
+                                   "in the extended signature header")
+    root_parser.add_argument("-t", "--print-segment", action="store_const",
+                             dest="segment", const=True,
+                             help="Print model segment")
+    root_parser.add_argument("-T", "--no-print-segment", action="store_const",
+                             dest="segment", const=False, default=False,
+                             help="Do not print model segment")
 
     cmdparsers = root_parser.add_subparsers(title="Commands",
                                             help="main gen_updates commands")
@@ -794,6 +932,8 @@ def parse_cli():
 
     parser_c = cmdparsers.add_parser("changelog",
                                      help="Generate changelog")
+    parser_c.add_argument("-F", "--format", choices=["rpm", "intel"],
+                          default="rpm", help="Changelog format")
     parser_c.add_argument("filelist", nargs=2,
                           help="RPMs/directories to compare")
     parser_c.set_defaults(func=cmd_changelog)
@@ -840,6 +980,10 @@ def parse_cli():
     if not hasattr(args, "func"):
         root_parser.print_help()
         return None
+
+    global log_level
+    log_level = args.verbose
+
     return args
 
 
