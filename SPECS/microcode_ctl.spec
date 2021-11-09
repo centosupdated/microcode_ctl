@@ -12,8 +12,8 @@
 
 Summary:        CPU microcode updates for Intel x86 processors
 Name:           microcode_ctl
-Version:        20210216
-Release:        1.%{intel_ucode_version}.1%{?dist}
+Version:        %{intel_ucode_version}
+Release:        1%{?dist}
 Epoch:          4
 License:        CC0 and Redistributable, no modification permitted
 URL:            https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files
@@ -544,21 +544,21 @@ rm -rf %{buildroot}
 
 
 %changelog
-* Thu Jul 22 2021 Eugene Syromiatnikov <esyr@redhat.com> - 4:20210216-1.20210608.1
-- Update Intel CPU microcode to microcode-20210608 release:
+* Mon Jul 05 2021 Eugene Syromiatnikov <esyr@redhat.com> - 4:20210608-1
+- Update Intel CPU microcode to microcode-20210608 release (#1921773):
   - Fixes in releasenote.md file.
 
-* Thu Jul 22 2021 Eugene Syromiatnikov <esyr@redhat.com> - 4:20210216-1.20210525.2
+* Mon Jun 14 2021 Eugene Syromiatnikov <esyr@redhat.com> - 4:20210525-2
 - Make intel-06-2d-07, intel-06-4e-03, intel-06-4f-01, intel-06-55-04,
   intel-06-5e-03, intel-06-8c-01, intel-06-8e-9e-0x-0xca,
   and intel-06-8e-9e-0x-dell caveats dependent on intel caveat.
-- Enable 06-8c-01 microcode update by default (#1972328).
-- Enable 06-5e-03 microcode update by default (#1972325).
+- Enable 06-8c-01 microcode update by default (#1970611).
+- Enable 06-5e-03 microcode update by default (#1897673).
 
-* Thu May 27 2021 Eugene Syromiatnikov <esyr@redhat.com> - 4:20210216-1.20210525.1
+* Thu May 27 2021 Eugene Syromiatnikov <esyr@redhat.com> - 4:20210525-1
 - Update Intel CPU microcode to microcode-20210525 release, addresses
   CVE-2020-24489, CVE-2020-24511, CVE-2020-24512, and CVE-2020-24513
-  (#1962663, #1962713, #1962733, #1962679):
+  (#1962664, #1962714, #1962734, #1962680):
   - Addition of 06-55-05/0xb7 (CLX-SP A0) microcode at revision 0x3000010;
   - Addition of 06-6a-05/0x87 (ICX-SP C0) microcode at revision 0xc0002f0;
   - Addition of 06-6a-06/0x87 (ICX-SP D0) microcode at revision 0xd0002a0;
