@@ -53,6 +53,8 @@ to the following knowledge base articles:
    CVE-2020-24512 (Observable Timing Discrepancy),
    CVE-2020-24513 (Information Disclosure on Some Intel Atom Processors):
    https://access.redhat.com/articles/6101171
+ * CVE-2021-0127 (Intel Processor Breakpoint Control Flow):
+   https://access.redhat.com/articles/6716541
 
 The information regarding disabling microcode update is provided below.
 

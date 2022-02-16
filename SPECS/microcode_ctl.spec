@@ -1,4 +1,4 @@
-%define intel_ucode_version 20220204
+%define intel_ucode_version 20220207
 %global debug_package %{nil}
 
 %define caveat_dir %{_datarootdir}/microcode_ctl/ucode_with_caveats
@@ -12,13 +12,12 @@
 
 Summary:        CPU microcode updates for Intel x86 processors
 Name:           microcode_ctl
-Version:        20210608
-Release:        1.%{intel_ucode_version}.1%{?dist}
+Version:        %{intel_ucode_version}
+Release:        1%{?dist}
 Epoch:          4
 License:        CC0 and Redistributable, no modification permitted
 URL:            https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files
-#Source0:        https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files/archive/microcode-%{intel_ucode_version}.tar.gz
-Source0:        microcode-%{intel_ucode_version}.tar.gz
+Source0:        https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files/archive/microcode-%{intel_ucode_version}.tar.gz
 
 # (Pre-MDS) revision 0x714 of 06-2d-07 microcode
 Source2:        https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files/raw/microcode-20190514/intel-ucode/06-2d-07
@@ -123,8 +122,6 @@ Source1000:     gen_provides.sh
 Source1001:     codenames.list
 Source1002:     gen_updates2.py
 
-Patch1001: 0001-releasenote.md-fix-microde-20220204-revision-summary.patch
-
 ExclusiveArch:  %{ix86} x86_64
 BuildRequires:  systemd-units
 # hexdump is used in gen_provides.sh
@@ -150,8 +147,6 @@ is no longer used for microcode upload and, as a result, no longer provided.
 
 %prep
 %setup -n "Intel-Linux-Processor-Microcode-Data-Files-microcode-%{intel_ucode_version}"
-
-%patch1001 -p1
 
 %build
 # replacing SNB-EP (CPUID 0x206d7) microcode with pre-MDS version
@@ -549,9 +544,14 @@ rm -rf %{buildroot}
 
 
 %changelog
-* Mon Feb 07 2022 Eugene Syromiatnikov <esyr@redhat.com> - 4:20210608-1.20220204.1
+* Thu Feb 10 2022 Eugene Syromiatnikov <esyr@redhat.com> - 4:20220207-1
+- Update Intel CPU microcode to microcode-20220207 release:
+  - Fixes in releasenote.md file.
+
+* Mon Feb 07 2022 Eugene Syromiatnikov <esyr@redhat.com> - 4:20220204-1
 - Update Intel CPU microcode to microcode-20220204 release, addresses
-  CVE-2021-0127, CVE-2021-0145, CVE-2021-33120 (#2049541, #2049553, #2049570):
+  CVE-2021-0127, CVE-2021-0145, and CVE-2021-33120 (#1971906, #2049543,
+  #2049554, #2049571):
   - Removal of 06-86-04/0x01 (SNR B0) microcode at revision 0xb00000f;
   - Removal of 06-86-05/0x01 (SNR B1) microcode (in intel-ucode/06-86-04)
     at revision 0xb00000f;
