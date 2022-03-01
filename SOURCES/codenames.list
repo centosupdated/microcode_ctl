@@ -271,6 +271,7 @@ Mobile;;Ice Lake;D1;80;706e5;ICL;U,Y;Core Gen10 Mobile;
 Server;;Knights Mill;A0;08;80650;KNM;;Xeon Phi 72x5;Xeon Phi 7235, 7285, 7295
 SOC;;Snow Ridge;B0;01;80664;SNR;;Atom P59xxB;
 SOC;;Snow Ridge;B1;01;80665;SNR;;Atom P59xxB;
+SOC;;Snow Ridge;C0;01;80667;SNR;;Atom P59xxB;
 Mobile;;Tiger Lake;B1;80;806c1;TGL;UP3,UP4;Core Gen11 Mobile;
 Mobile;;Tiger Lake Refresh;C0;80;806c2;TGL;R;Core Gen11 Mobile;
 Mobile;;Tiger Lake;R0;c2;806d1;TGL;H;Core Gen11 Mobile;
