@@ -92,6 +92,16 @@ in question:
  * 06-9e-0c, revision 0xea: 1329a4d8166fe7d70833d21428936254e11efbb4
  * 06-9e-0d, revision 0xea: 9c73f2ac6c4edbf8b0aefdd5d6780c7219be702a
 
+ * 06-8e-09, revision 0xec: 78eb624be5e8084e438318bdad99f9ddc082def7
+ * 06-8e-0a, revision 0xec: 6c41a6ad412f48f81a9d5edf59dcdecc358398bf
+ * 06-8e-0b, revision 0xec: 89dd0de598c83eb9714f6839499f322dfce2b693
+ * 06-8e-0c, revision 0xec: 225ea349b9cb3b1b94e237deb797e0c60d14a84c
+ * 06-9e-09, revision 0xec: fc5c0206fe392a0ddad4dc9363fde2d3e3d1e681
+ * 06-9e-0a, revision 0xec: 128002076e4ac3c75697fb4efdf1f8ddcc971fbe
+ * 06-9e-0b, revision 0xec: ac8c3865a143b2e03869f15a5b86e560f60ad632
+ * 06-9e-0c, revision 0xec: 6e3d695290def517857c8e743dc65161479f0c04
+ * 06-9e-0d, revision 0xec: 58b1ec5fee7dd1a761ed901b374ccb978737a979
+
 Please contact your system vendor for a BIOS/firmware update that contains
 the latest microcode version.  For the information regarding microcode versions
 required for mitigating specific side-channel cache attacks, please refer
@@ -118,6 +128,13 @@ to the following knowledge base articles:
    CVE-2020-8696 (Vector Register Leakage-Active),
    CVE-2020-8698 (Fast Forward Store Predictor):
    https://access.redhat.com/articles/5569051
+ * CVE-2020-24489 (VT-d-related Privilege Escalation),
+   CVE-2020-24511 (Improper Isolation of Shared Resources),
+   CVE-2020-24512 (Observable Timing Discrepancy),
+   CVE-2020-24513 (Information Disclosure on Some Intel Atom Processors):
+   https://access.redhat.com/articles/6101171
+ * CVE-2021-0127 (Intel Processor Breakpoint Control Flow):
+   https://access.redhat.com/articles/6716541
 
 The information regarding disabling microcode update is provided below.
 
