@@ -865,3 +865,12 @@ Intel CPU vulnerabilities is available in the following knowledge base articles:
    CVE-2021-0146 (VT-d-related Privilege Escalation),
    CVE-2021-33120 (Out of bounds read for some Intel Atom processors):
    https://access.redhat.com/articles/6716541
+ * CVE-2022-0005 (Informational disclosure via JTAG),
+   CVE-2022-21123 (Shared Buffers Data Read),
+   CVE-2022-21125 (Shared Buffers Data Sampling),
+   CVE-2022-21127 (Update to Special Register Buffer Data Sampling),
+   CVE-2022-21131 (Protected Processor Inventory Number (PPIN) access protection),
+   CVE-2022-21136 (Overclocking service access protection),
+   CVE-2022-21151 (Optimization Removal-Induced Informational Disclosure),
+   CVE-2022-21166 (Device Register Partial Write):
+   https://access.redhat.com/articles/6963124
