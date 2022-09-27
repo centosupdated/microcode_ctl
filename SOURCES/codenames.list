@@ -272,6 +272,7 @@ Server;;Knights Mill;A0;08;80650;KNM;;Xeon Phi 72x5;Xeon Phi 7235, 7285, 7295
 SOC;;Snow Ridge;B0;01;80664;SNR;;Atom P59xxB;
 SOC;;Snow Ridge;B1;01;80665;SNR;;Atom P59xxB;
 SOC;;Snow Ridge;C0;01;80667;SNR;;Atom P59xxB;
+SOC;;Lakefield;B2,B3;10;806a1;LKF;;Core w/Hybrid Technology;
 Mobile;;Tiger Lake;B1;80;806c1;TGL;UP3,UP4;Core Gen11 Mobile;
 Mobile;;Tiger Lake Refresh;C0;80;806c2;TGL;R;Core Gen11 Mobile;
 Mobile;;Tiger Lake;R0;c2;806d1;TGL;H;Core Gen11 Mobile;
@@ -286,6 +287,12 @@ Mobile;;Whiskey Lake;W0;d0;806eb;WHL;U;Core Gen8 Mobile;
 Mobile;;Whiskey Lake;V0;94;806ec;WHL;U;Core Gen8 Mobile;
 Mobile;;Whiskey Lake;V0;94;806ed;WHL;U;Core Gen8 Mobile;
 SOC;;Elkhart Rate;B1;01;90661;EHL;;Pentium J6426/N6415, Celeron J6412/J6413/N6210/N6211, Atom x6000E;
+Desktop;;Alder Lake;C0;02;90672;ADL;S 8+8;Core Gen12;
+Mobile;;Alder Lake;C0;03;90672;ADL;HX;Core Gen12 Mobile;
+Desktop;;Alder Lake;K0;01;90675;ADL;S 6+0;Core Gen12;
+Mobile;;Alder Lake;L0;82;906a3;ADL;P 6+8;Core Gen12 Mobile;
+Mobile;;Alder Lake;R0;80;906a3;ADL;U 9W;Core Gen12 Mobile;
+Mobile;;Alder Lake;R0;82;906a4;ADL;P 2+8;Core Gen12 Mobile;
 Desktop;;Kaby Lake;B0;2a;906e9;KBL;S,X;Core Gen7;
 Mobile;;Kaby Lake;B0;2a;906e9;KBL;G,H;Core Gen7 Mobile;
 Server;;Kaby Lake;B0;2a;906e9;KBL;Xeon E3;Xeon E3 v6;
@@ -308,7 +315,8 @@ Desktop;;Comet Lake;Q0;22;a0655;CML;S 10+2;Core Gen10 Desktop;
 Mobile;;Comet Lake;A0;80;a0660;CML;U 6+2;Core Gen10 Mobile;
 Mobile;;Comet Lake;K1;80;a0661;CML;U 6+2 v2;Core Gen10 Mobile;
 Desktop;;Rocket Lake;B0;02;a0671;RKL;S;Core Gen11;
-SOC;;Lakefield;B2,B3;10;806a1;LKF;;Core w/Hybrid Technology;
+Desktop;;Alder Lake;C0;03;b06f2;ADL;;Core Gen12;
+Desktop;;Alder Lake;C0;03;b06f5;ADL;;Core Gen12;
 
 # sources:
 # https://en.wikichip.org/wiki/intel/cpuid
