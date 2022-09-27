@@ -102,6 +102,16 @@ in question:
  * 06-9e-0c, revision 0xec: 6e3d695290def517857c8e743dc65161479f0c04
  * 06-9e-0d, revision 0xec: 58b1ec5fee7dd1a761ed901b374ccb978737a979
 
+ * 06-8e-09, revision 0xf0: 219e2b9168a09451b17813b97995cc59cc78b414
+ * 06-8e-0a, revision 0xf0: 3c4241d0b9d1a1a1e82d03b365fdd3b843006a7c
+ * 06-8e-0b, revision 0xf0: 79b61f034cba86e61641114bbab49ec0166c0f35
+ * 06-8e-0c, revision 0xf0: 11d166de440dbe9c440e90cb610ef4b9d48242b1
+ * 06-9e-09, revision 0xf0: 49e142da74e7298b2db738ff7dd1a9b0fa4e0c3e
+ * 06-9e-0a, revision 0xf0: 8de1d4a80cd683bf09854c33905c69d3d7ac7730
+ * 06-9e-0b, revision 0xf0: ff092c6ac8333f0abcd94f7d2e2088f31d960e62
+ * 06-9e-0c, revision 0xf0: 3702f21e87b75bea6f4b1ee0407b941ef31d4ad1
+ * 06-9e-0d, revision 0xf0: 226feaaa431eb76e734ab68efc2ea7b07aa3c7d9
+
 Please contact your system vendor for a BIOS/firmware update that contains
 the latest microcode version.  For the information regarding microcode versions
 required for mitigating specific side-channel cache attacks, please refer
@@ -135,6 +145,13 @@ to the following knowledge base articles:
    https://access.redhat.com/articles/6101171
  * CVE-2021-0127 (Intel Processor Breakpoint Control Flow):
    https://access.redhat.com/articles/6716541
+ * CVE-2022-0005 (Informational disclosure via JTAG),
+   CVE-2022-21123 (Shared Buffers Data Read),
+   CVE-2022-21125 (Shared Buffers Data Sampling),
+   CVE-2022-21127 (Update to Special Register Buffer Data Sampling),
+   CVE-2022-21151 (Optimization Removal-Induced Informational Disclosure),
+   CVE-2022-21166 (Device Register Partial Write):
+   https://access.redhat.com/articles/6963124
 
 The information regarding disabling microcode update is provided below.
 
