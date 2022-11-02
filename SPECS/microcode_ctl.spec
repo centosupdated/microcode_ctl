@@ -1,5 +1,5 @@
 %define upstream_version 2.1-18
-%define intel_ucode_version 20220510
+%define intel_ucode_version 20220809
 
 %define caveat_dir %{_datarootdir}/microcode_ctl/ucode_with_caveats
 %define microcode_ctl_libexec %{_libexecdir}/microcode_ctl
@@ -21,7 +21,7 @@
 Summary:        Tool to transform and deploy CPU microcode update for x86.
 Name:           microcode_ctl
 Version:        2.1
-Release:        73.14%{?dist}
+Release:        73.15%{?dist}
 Epoch:          2
 Group:          System Environment/Base
 License:        GPLv2+ and Redistributable, no modification permitted
@@ -116,9 +116,6 @@ Patch4:         microcode_ctl-do-not-install-intel-ucode.patch
 Patch5:         microcode_ctl-intel-microcode2ucode-buf-handling.patch
 Patch6:         microcode_ctl-ignore-first-directory-level-in-archive.patch
 
-# microcode-20220510-1-g6ff5aa2 "releasenote.md: changes summary fixes for microcode-20220510"
-Patch1001:      0001-releasenote.md-changes-summary-fixes-for-microcode-2.patch
-
 Buildroot:      %{_tmppath}/%{name}-%{version}-root
 
 ExclusiveArch:  %{ix86} x86_64
@@ -165,8 +162,6 @@ cp "%{SOURCE1}" .
 # The archive published on github has an additional top-level directory,
 # strip it.
 %patch6 -p1
-
-%patch1001 -p1
 
 %build
 make CFLAGS="$RPM_OPT_FLAGS" %{?_smp_mflags}
@@ -558,6 +553,69 @@ rm -rf %{buildroot}
 
 
 %changelog
+* Tue Aug 09 2022 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-73.15
+- Update Intel CPU microcode to microcode-20220510 release, addresses
+  CVE-2022-21233 (#2119080):
+  - Update of 06-55-04/0xb7 (SKX-D/SP/W/X H0/M0/M1/U0) microcode (in
+    intel-06-55-04/intel-ucode/06-55-04) from revision 0x2006d05 up
+    to 0x2006e05;
+  - Update of 06-55-03/0x97 (SKX-SP B1) microcode from revision 0x100015d
+    up to 0x100015e;
+  - Update of 06-6a-06/0x87 (ICX-SP D0) microcode from revision 0xd000363
+    up to 0xd000375;
+  - Update of 06-7a-01/0x01 (GLK B0) microcode from revision 0x3a up
+    to 0x3c;
+  - Update of 06-7a-08/0x01 (GLK-R R0) microcode from revision 0x1e up
+    to 0x20;
+  - Update of 06-7e-05/0x80 (ICL-U/Y D1) microcode from revision 0xb0
+    up to 0xb2;
+  - Update of 06-8c-02/0xc2 (TGL-R C0) microcode from revision 0x26 up
+    to 0x28;
+  - Update of 06-8d-01/0xc2 (TGL-H R0) microcode from revision 0x3e up
+    to 0x40;
+  - Update of 06-97-02/0x03 (ADL-HX/S 8+8 C0) microcode from revision
+    0x1f up to 0x22;
+  - Update of 06-97-05/0x03 (ADL-S 6+0 K0) microcode (in
+    intel-ucode/06-97-02) from revision 0x1f up to 0x22;
+  - Update of 06-bf-02/0x03 (ADL C0) microcode (in intel-ucode/06-97-02)
+    from revision 0x1f up to 0x22;
+  - Update of 06-bf-05/0x03 (ADL C0) microcode (in intel-ucode/06-97-02)
+    from revision 0x1f up to 0x22;
+  - Update of 06-97-02/0x03 (ADL-HX/S 8+8 C0) microcode (in
+    intel-ucode/06-97-05) from revision 0x1f up to 0x22;
+  - Update of 06-97-05/0x03 (ADL-S 6+0 K0) microcode from revision 0x1f
+    up to 0x22;
+  - Update of 06-bf-02/0x03 (ADL C0) microcode (in intel-ucode/06-97-05)
+    from revision 0x1f up to 0x22;
+  - Update of 06-bf-05/0x03 (ADL C0) microcode (in intel-ucode/06-97-05)
+    from revision 0x1f up to 0x22;
+  - Update of 06-9a-03/0x80 (ADL-P 6+8/U 9W L0/R0) microcode from revision
+    0x41c up to 0x421;
+  - Update of 06-9a-04/0x80 (ADL-P 2+8 R0) microcode (in
+    intel-ucode/06-9a-03) from revision 0x41c up to 0x421;
+  - Update of 06-9a-03/0x80 (ADL-P 6+8/U 9W L0/R0) microcode (in
+    intel-ucode/06-9a-04) from revision 0x41c up to 0x421;
+  - Update of 06-9a-04/0x80 (ADL-P 2+8 R0) microcode from revision 0x41c
+    up to 0x421;
+  - Update of 06-a7-01/0x02 (RKL-S B0) microcode from revision 0x53 up
+    to 0x54;
+  - Update of 06-97-02/0x03 (ADL-HX/S 8+8 C0) microcode (in
+    intel-ucode/06-bf-02) from revision 0x1f up to 0x22;
+  - Update of 06-97-05/0x03 (ADL-S 6+0 K0) microcode (in
+    intel-ucode/06-bf-02) from revision 0x1f up to 0x22;
+  - Update of 06-bf-02/0x03 (ADL C0) microcode from revision 0x1f up
+    to 0x22;
+  - Update of 06-bf-05/0x03 (ADL C0) microcode (in intel-ucode/06-bf-02)
+    from revision 0x1f up to 0x22;
+  - Update of 06-97-02/0x03 (ADL-HX/S 8+8 C0) microcode (in
+    intel-ucode/06-bf-05) from revision 0x1f up to 0x22;
+  - Update of 06-97-05/0x03 (ADL-S 6+0 K0) microcode (in
+    intel-ucode/06-bf-05) from revision 0x1f up to 0x22;
+  - Update of 06-bf-02/0x03 (ADL C0) microcode (in intel-ucode/06-bf-05)
+    from revision 0x1f up to 0x22;
+  - Update of 06-bf-05/0x03 (ADL C0) microcode from revision 0x1f up
+    to 0x22.
+
 * Tue May 10 2022 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-73.14
 - Update Intel CPU microcode to microcode-20220510 release, addresses
   CVE-2022-0005, CVE-2022-21131, CVE-2022-21136, CVE-2022-21151 (#2090246,
