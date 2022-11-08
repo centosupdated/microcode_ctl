@@ -874,3 +874,5 @@ Intel CPU vulnerabilities is available in the following knowledge base articles:
    CVE-2022-21151 (Optimization Removal-Induced Informational Disclosure),
    CVE-2022-21166 (Device Register Partial Write):
    https://access.redhat.com/articles/6963124
+ * CVE-2022-21233 (Stale Data Read from legacy xAPIC):
+   https://access.redhat.com/articles/6976398
