@@ -1,4 +1,4 @@
-%define intel_ucode_version 20220510
+%define intel_ucode_version 20220809
 %global debug_package %{nil}
 
 %define caveat_dir %{_datarootdir}/microcode_ctl/ucode_with_caveats
@@ -13,7 +13,7 @@
 Summary:        CPU microcode updates for Intel x86 processors
 Name:           microcode_ctl
 Version:        %{intel_ucode_version}
-Release:        1%{?dist}
+Release:        2%{?dist}
 Epoch:          4
 License:        CC0 and Redistributable, no modification permitted
 URL:            https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files
@@ -122,9 +122,6 @@ Source1000:     gen_provides.sh
 Source1001:     codenames.list
 Source1002:     gen_updates2.py
 
-# microcode-20220510-1-g6ff5aa2 "releasenote.md: changes summary fixes for microcode-20220510"
-Patch1001:      0001-releasenote.md-changes-summary-fixes-for-microcode-2.patch
-
 ExclusiveArch:  %{ix86} x86_64
 BuildRequires:  systemd-units
 # hexdump is used in gen_provides.sh
@@ -150,8 +147,6 @@ is no longer used for microcode upload and, as a result, no longer provided.
 
 %prep
 %setup -n "Intel-Linux-Processor-Microcode-Data-Files-microcode-%{intel_ucode_version}"
-
-%patch1001 -p1
 
 %build
 # replacing SNB-EP (CPUID 0x206d7) microcode with pre-MDS version
@@ -327,7 +322,7 @@ install -m 644 "%{SOURCE182}" "%{tgl_inst_dir}/disclaimer"
 
 # send the message to syslog, so it gets recorded on /var/log
 if [ -e /usr/bin/logger ]; then
-	%{check_caveats} -m -d | /usr/bin/logger -p syslog.notice -t DISCLAIMER
+	%{check_caveats} -m -d | /usr/bin/logger -p syslog.warning -t DISCLAIMER
 fi
 # also paste it over dmesg (some customers drop dmesg messages while
 # others keep them into /var/log for the later case, we'll have the
@@ -438,7 +433,7 @@ rpm -qa --qf "${qf}" ${pkgs} | sort -r -n -k'3,3' | {
 	done
 
 	if [ -n "${skipped}" ]; then
-		skip_msg="After installation of a new version of microcode_ctl package,
+		skip_msg="<4>After installation of a new version of microcode_ctl package,
 initramfs hasn't been re-generated for all the installed kernel packages.
 The following kernel packages have been skipped:${skipped}.
 Please re-generate initramfs manually for these kernel packages with the
@@ -447,7 +442,7 @@ Intel CPU microcode included into early initramfs image for it, if needed."
 
 		if [ -e /usr/bin/logger ]; then
 			echo "${skip_msg}" |
-				/usr/bin/logger -p syslog.notice -t microcode_ctl
+				/usr/bin/logger -p syslog.warning -t microcode_ctl
 		fi
 
 		if [ -e /dev/kmsg ]; then
@@ -549,6 +544,73 @@ rm -rf %{buildroot}
 
 
 %changelog
+* Tue Oct 25 2022 Eugene Syromiatnikov <esyr@redhat.com> - 4:20220809-2
+- Change the logger severity level to warning to align with the kmsg one
+  (#2136224).
+
+* Tue Aug 09 2022 Eugene Syromiatnikov <esyr@redhat.com> - 4:20220809-1
+- Update Intel CPU microcode to microcode-20220510 release, addresses
+  CVE-2022-21233 (#2115667):
+  - Update of 06-55-04/0xb7 (SKX-D/SP/W/X H0/M0/M1/U0) microcode (in
+    intel-06-55-04/intel-ucode/06-55-04) from revision 0x2006d05 up
+    to 0x2006e05;
+  - Update of 06-55-03/0x97 (SKX-SP B1) microcode from revision 0x100015d
+    up to 0x100015e;
+  - Update of 06-6a-06/0x87 (ICX-SP D0) microcode from revision 0xd000363
+    up to 0xd000375;
+  - Update of 06-7a-01/0x01 (GLK B0) microcode from revision 0x3a up
+    to 0x3c;
+  - Update of 06-7a-08/0x01 (GLK-R R0) microcode from revision 0x1e up
+    to 0x20;
+  - Update of 06-7e-05/0x80 (ICL-U/Y D1) microcode from revision 0xb0
+    up to 0xb2;
+  - Update of 06-8c-02/0xc2 (TGL-R C0) microcode from revision 0x26 up
+    to 0x28;
+  - Update of 06-8d-01/0xc2 (TGL-H R0) microcode from revision 0x3e up
+    to 0x40;
+  - Update of 06-97-02/0x03 (ADL-HX/S 8+8 C0) microcode from revision
+    0x1f up to 0x22;
+  - Update of 06-97-05/0x03 (ADL-S 6+0 K0) microcode (in
+    intel-ucode/06-97-02) from revision 0x1f up to 0x22;
+  - Update of 06-bf-02/0x03 (ADL C0) microcode (in intel-ucode/06-97-02)
+    from revision 0x1f up to 0x22;
+  - Update of 06-bf-05/0x03 (ADL C0) microcode (in intel-ucode/06-97-02)
+    from revision 0x1f up to 0x22;
+  - Update of 06-97-02/0x03 (ADL-HX/S 8+8 C0) microcode (in
+    intel-ucode/06-97-05) from revision 0x1f up to 0x22;
+  - Update of 06-97-05/0x03 (ADL-S 6+0 K0) microcode from revision 0x1f
+    up to 0x22;
+  - Update of 06-bf-02/0x03 (ADL C0) microcode (in intel-ucode/06-97-05)
+    from revision 0x1f up to 0x22;
+  - Update of 06-bf-05/0x03 (ADL C0) microcode (in intel-ucode/06-97-05)
+    from revision 0x1f up to 0x22;
+  - Update of 06-9a-03/0x80 (ADL-P 6+8/U 9W L0/R0) microcode from revision
+    0x41c up to 0x421;
+  - Update of 06-9a-04/0x80 (ADL-P 2+8 R0) microcode (in
+    intel-ucode/06-9a-03) from revision 0x41c up to 0x421;
+  - Update of 06-9a-03/0x80 (ADL-P 6+8/U 9W L0/R0) microcode (in
+    intel-ucode/06-9a-04) from revision 0x41c up to 0x421;
+  - Update of 06-9a-04/0x80 (ADL-P 2+8 R0) microcode from revision 0x41c
+    up to 0x421;
+  - Update of 06-a7-01/0x02 (RKL-S B0) microcode from revision 0x53 up
+    to 0x54;
+  - Update of 06-97-02/0x03 (ADL-HX/S 8+8 C0) microcode (in
+    intel-ucode/06-bf-02) from revision 0x1f up to 0x22;
+  - Update of 06-97-05/0x03 (ADL-S 6+0 K0) microcode (in
+    intel-ucode/06-bf-02) from revision 0x1f up to 0x22;
+  - Update of 06-bf-02/0x03 (ADL C0) microcode from revision 0x1f up
+    to 0x22;
+  - Update of 06-bf-05/0x03 (ADL C0) microcode (in intel-ucode/06-bf-02)
+    from revision 0x1f up to 0x22;
+  - Update of 06-97-02/0x03 (ADL-HX/S 8+8 C0) microcode (in
+    intel-ucode/06-bf-05) from revision 0x1f up to 0x22;
+  - Update of 06-97-05/0x03 (ADL-S 6+0 K0) microcode (in
+    intel-ucode/06-bf-05) from revision 0x1f up to 0x22;
+  - Update of 06-bf-02/0x03 (ADL C0) microcode (in intel-ucode/06-bf-05)
+    from revision 0x1f up to 0x22;
+  - Update of 06-bf-05/0x03 (ADL C0) microcode from revision 0x1f up
+    to 0x22.
+
 * Tue May 10 2022 Eugene Syromiatnikov <esyr@redhat.com> - 4:20220510-1
 - Update Intel CPU microcode to microcode-20220510 release, addresses
   CVE-2022-0005, CVE-2022-21131, CVE-2022-21136, CVE-2022-21151 (#2086743):
