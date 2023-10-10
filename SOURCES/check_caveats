@@ -5,6 +5,8 @@
 #
 # SPDX-License-Identifier: CC0-1.0
 
+export LC_ALL=C
+
 : ${MC_CAVEATS_DATA_DIR=/usr/share/microcode_ctl/ucode_with_caveats}
 : ${FW_DIR=/lib/firmware}
 : ${CFG_DIR=/etc/microcode_ctl/ucode_with_caveats}

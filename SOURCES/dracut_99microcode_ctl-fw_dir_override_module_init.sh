@@ -13,6 +13,7 @@ install() {
 	local DATA_DIR=/usr/share/microcode_ctl/ucode_with_caveats
 	local CFG_DIR="/etc/microcode_ctl/ucode_with_caveats"
 	local check_caveats=/usr/libexec/microcode_ctl/check_caveats
+	local fw_path_para=$(< /sys/module/firmware_class/parameters/path)
 
 	local verbose_opt
 	local cc_out
@@ -36,9 +37,13 @@ install() {
 	}
 
 	# Reset fw_dir to avoid inclusion of kernel-version-specific directories
-	# populated with microcode for the late load
-	[ "x$fw_dir" != \
-	  "x/lib/firmware/updates /lib/firmware /lib/firmware/$kernel" ] || {
+	# populated with microcode for the late load, only in case it is set
+	# to the default value to avoid meddling with user-enforced changes.
+	# The second variant has been introduced in dracut-057~5.
+	[ \( "x$fw_dir" != \
+	     "x/lib/firmware/updates /lib/firmware /lib/firmware/$kernel" \) -a \
+	  \( "x$fw_dir" != \
+	     "x${fw_path_para:+$fw_path_para }/lib/firmware/updates/$kernel /lib/firmware/updates /lib/firmware/$kernel /lib/firmware" \) ] || {
 		fw_dir="/lib/firmware/updates /lib/firmware"
 		dinfo "    microcode_ctl: reset fw_dir to \"${fw_dir}\""
 	}

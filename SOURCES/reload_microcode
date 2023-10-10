@@ -5,6 +5,8 @@
 #
 # SPDX-License-Identifier: CC0-1.0
 
+export LC_ALL=C
+
 CHECK_CAVEATS=/usr/libexec/microcode_ctl/check_caveats
 IGNORE_HYPERVISOR="/etc/microcode_ctl/ignore-hypervisor-flag"
 

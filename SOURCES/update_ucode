@@ -5,6 +5,8 @@
 #
 # SPDX-License-Identifier: CC0-1.0
 
+export LC_ALL=C
+
 usage()
 {
 	echo "Usage: update_ucode [--action {add|remove|refresh|list}]" \
@@ -14,6 +16,11 @@ usage()
 }
 
 debug() { [ 0 = "$verbose" ] || echo "$*" >&2; }
+
+# Calls find only if the first argument exists and is a directory.
+# Avoids spurious "find: '...' No such file or directory" for the directories
+# that may not exist.
+find_d() { [ \! -d "$1" ] || find "$@"; }
 
 MC_DIR=/usr/share/microcode_ctl
 INTEL_UCODE_DIR=intel-ucode
@@ -79,7 +86,7 @@ add|remove|refresh|list)
 	if [ -z "$kernel" ]; then
 		debug "No kernel versions provided, scanning..."
 
-		kvers=$(find /lib/modules/ -name '[2-9].*' -print)
+		kvers=$(find_d /lib/modules/ -name '[2-9].*' -print)
 		for k_dir in $kvers; do
 			k="${k_dir#/lib/modules/}"
 			[ ! -e "/boot/symvers-$k.gz" ] || {
@@ -88,7 +95,7 @@ add|remove|refresh|list)
 			}
 		done
 
-		kvers=$(find /lib/firmware/ -name '[2-9].*' -print)
+		kvers=$(find_d /lib/firmware/ -name '[2-9].*' -print)
 		for k_dir in $kvers; do
 			k="${k_dir#/lib/firmware/}"
 			[ ! -d "$k_dir" ] || {
@@ -129,7 +136,7 @@ while :; do
 	refresh|remove|list)
 		debug "  Removing old files from ${FW_DIR}/${INTEL_UCODE_DIR}"
 		if [ 0 = "$remove_cleanup" ]; then
-			find "${MC_DIR}/${INTEL_UCODE_DIR}" \
+			find_d "${MC_DIR}/${INTEL_UCODE_DIR}" \
 				-maxdepth 1 -mindepth 1 \
 				-type f -printf '%f\n'
 		else
@@ -151,6 +158,17 @@ while :; do
 			$cmd rm -f $verbose_opt "$name"
 		done
 		[ "xlist" = "x$action" ] || {
+			# Removing possible dangling symlinks
+			find_d "${FW_DIR}/${INTEL_UCODE_DIR}" \
+				-maxdepth 1 -mindepth 1 \
+				-type l -printf '%p\n' \
+			| while read -r fname; do
+				[ -e "$fname" ] || {
+					debug "    Removing danging symlink \"$fname\""
+					$cmd rm -f $verbose_opt "$fname"
+				}
+			done
+
 			$cmd rmdir -p $verbose_opt \
 				"${FW_DIR}/${INTEL_UCODE_DIR}" 2>/dev/null \
 				|| true
@@ -203,7 +221,7 @@ fi | while read -r i; do
 				debug "    Removing \"$paths\" (part of $action)..."
 
 			for p in $(printf "%s" "$paths"); do
-				find "$DATA_DIR/$i" -path "$DATA_DIR/$i/$p" \
+				find_d "$DATA_DIR/$i" -path "$DATA_DIR/$i/$p" \
 					-printf "%P\n"
 			done | while read -r path; do
 				[ -e "$FW_DIR/$k/readme-$i" ] || {
@@ -224,6 +242,7 @@ fi | while read -r i; do
 						|| true
 				fi
 			done
+
 
 			if [ -e "$FW_DIR/$k/readme-$i" ]; then
 				if [ "xlist" = "x$action" ]; then
@@ -260,7 +279,7 @@ fi | while read -r i; do
 			}
 
 			for p in $(printf "%s" "$paths"); do
-				find "$DATA_DIR/$i" -path "$DATA_DIR/$i/$p" \
+				find_d "$DATA_DIR/$i" -path "$DATA_DIR/$i/$p" \
 					-printf "%P\n"
 			done | while read -r path; do
 				[ ! -e "$FW_DIR/$k/$path" ] || {
@@ -286,5 +305,19 @@ fi | while read -r i; do
 			;;
 		remove)
 		esac
+	done
+done
+
+# Removing possible dangling symlinks in kernel-specific directories
+debug "Checking for dangling symlinks..."
+for k in $(echo "$kernel"); do
+	debug "  Processing kernel version \"$k\""
+	find_d "${FW_DIR}/${k}" \
+		-mindepth 1 -type l -printf '%p\n' \
+	| while read -r fname; do
+		[ -e "$fname" ] || {
+			debug "    Removing danging symlink \"$fname\""
+			$cmd rm -f $verbose_opt "$fname"
+		}
 	done
 done

@@ -1,5 +1,5 @@
 %define upstream_version 2.1-18
-%define intel_ucode_version 20230214
+%define intel_ucode_version 20230808
 
 %define caveat_dir %{_datarootdir}/microcode_ctl/ucode_with_caveats
 %define microcode_ctl_libexec %{_libexecdir}/microcode_ctl
@@ -21,7 +21,7 @@
 Summary:        Tool to transform and deploy CPU microcode update for x86.
 Name:           microcode_ctl
 Version:        2.1
-Release:        73.16%{?dist}
+Release:        73.19%{?dist}
 Epoch:          2
 Group:          System Environment/Base
 License:        GPLv2+ and Redistributable, no modification permitted
@@ -116,6 +116,17 @@ Patch4:         microcode_ctl-do-not-install-intel-ucode.patch
 Patch5:         microcode_ctl-intel-microcode2ucode-buf-handling.patch
 Patch6:         microcode_ctl-ignore-first-directory-level-in-archive.patch
 
+Patch1001: 0001-releasenote.md-eliminate-usage-of-U-0080.patch
+Patch1002: 0002-releasenote.md-eliminate-most-of-the-trailing-whites.patch
+Patch1003: 0003-releasenote.md-remove-excess-Release-Notes-headers.patch
+Patch1004: 0004-releasenote.md-sort-the-entries-of-the-20230808-rele.patch
+Patch1005: 0005-releasenote.md-fix-incorrect-platform-mask-for-RPL-H.patch
+Patch1006: 0006-releasenote.md-fix-stepping-for-RPL-S.patch
+Patch1007: 0007-releasenote.md-add-missing-06-ba-03-e0-to-the-new-mi.patch
+Patch1008: 0008-releasenote.md-remove-the-duplicating-06-9e-0c-22-re.patch
+Patch1009: 0009-releasenote.md-fix-old-revisions-for-06-8e-09-10-and.patch
+Patch1010: 0010-releasenote.md-add-old-revisions-for-06-be-00-11-06-.patch
+
 Buildroot:      %{_tmppath}/%{name}-%{version}-root
 
 ExclusiveArch:  %{ix86} x86_64
@@ -163,6 +174,17 @@ cp "%{SOURCE1}" .
 # strip it.
 %patch6 -p1
 
+%patch1001 -p1
+%patch1002 -p1
+%patch1003 -p1
+%patch1004 -p1
+%patch1005 -p1
+%patch1006 -p1
+%patch1007 -p1
+%patch1008 -p1
+%patch1009 -p1
+%patch1010 -p1
+
 %build
 make CFLAGS="$RPM_OPT_FLAGS" %{?_smp_mflags}
 
@@ -172,6 +194,9 @@ make CFLAGS="$RPM_OPT_FLAGS" %{?_smp_mflags}
 #   https://bugzilla.redhat.com/show_bug.cgi?id=1607899
 #find intel-ucode -type f | sed 's/^/%%ghost \/lib\/firmware\//' > ghost_list
 touch ghost_list
+
+# remove bogus *_DUPLICATE files with older microcode revisions
+rm -vf intel-ucode/??-??-??_DUPLICATE
 
 # replacing SNB-EP (CPUID 0x206d7) microcode with pre-MDS version
 mv intel-ucode/06-2d-07 intel-ucode-with-caveats/
@@ -553,6 +578,366 @@ rm -rf %{buildroot}
 
 
 %changelog
+* Thu Aug 10 2023 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-73.19
+- Update Intel CPU microcode to microcode-20230808 release, addresses
+  CVE-2022-40982, CVE-2022-41804, CVE-2023-23908 (#2223994):
+  - Update of 06-55-04/0xb7 (SKX-D/SP/W/X H0/M0/M1/U0) microcode (in
+    intel-06-55-04/intel-ucode/06-55-04) from revision 0x2006f05 up
+    to 0x2007006;
+  - Update of 06-8c-01/0x80 (TGL-UP3/UP4 B1) microcode (in
+    intel-06-8c-01/intel-ucode/06-8c-01) from revision 0xaa up to 0xac;
+  - Update of 06-55-03/0x97 (SKX-SP B1) microcode from revision 0x1000171
+    up to 0x1000181;
+  - Update of 06-55-06/0xbf (CLX-SP B0) microcode from revision 0x4003501
+    up to 0x4003604;
+  - Update of 06-55-07/0xbf (CLX-SP/W/X B1/L1) microcode from revision
+    0x5003501 up to 0x5003604;
+  - Update of 06-55-0b/0xbf (CPX-SP A1) microcode from revision 0x7002601
+    up to 0x7002703;
+  - Update of 06-6a-06/0x87 (ICX-SP D0) microcode from revision 0xd000390
+    up to 0xd0003a5;
+  - Update of 06-7e-05/0x80 (ICL-U/Y D1) microcode from revision 0xba
+    up to 0xbc;
+  - Update of 06-8c-02/0xc2 (TGL-R C0) microcode from revision 0x2a up
+    to 0x2c;
+  - Update of 06-8d-01/0xc2 (TGL-H R0) microcode from revision 0x44 up
+    to 0x46;
+  - Update of 06-8e-09/0xc0 (KBL-U/U 2+3e/Y H0/J1) microcode from revision
+    0xf2 up to 0xf4;
+  - Update of 06-8e-09/0x10 (AML-Y 2+2 H0) microcode from revision 0xf2
+    up to 0xf4;
+  - Update of 06-8e-0a/0xc0 (CFL-U 4+3e D0, KBL-R Y0) microcode from
+    revision 0xf2 up to 0xf4;
+  - Update of 06-8e-0b/0xd0 (WHL-U W0) microcode from revision 0xf2 up
+    to 0xf4;
+  - Update of 06-8e-0c/0x94 (AML-Y 4+2 V0, CML-U 4+2 V0, WHL-U V0)
+    microcode from revision 0xf6 up to 0xf8;
+  - Update of 06-8f-04/0x10 microcode from revision 0x2c0001d1 up to
+    0x2c000271;
+  - Update of 06-8f-04/0x87 (SPR-SP E0/S1) microcode from revision
+    0x2b000461 up to 0x2b0004b1;
+  - Update of 06-8f-05/0x10 (SPR-HBM B1) microcode (in
+    intel-ucode/06-8f-04) from revision 0x2c0001d1 up to 0x2c000271;
+  - Update of 06-8f-05/0x87 (SPR-SP E2) microcode (in
+    intel-ucode/06-8f-04) from revision 0x2b000461 up to 0x2b0004b1;
+  - Update of 06-8f-06/0x10 microcode (in intel-ucode/06-8f-04) from
+    revision 0x2c0001d1 up to 0x2c000271;
+  - Update of 06-8f-06/0x87 (SPR-SP E3) microcode (in
+    intel-ucode/06-8f-04) from revision 0x2b000461 up to 0x2b0004b1;
+  - Update of 06-8f-07/0x87 (SPR-SP E4/S2) microcode (in
+    intel-ucode/06-8f-04) from revision 0x2b000461 up to 0x2b0004b1;
+  - Update of 06-8f-08/0x10 (SPR-HBM B3) microcode (in
+    intel-ucode/06-8f-04) from revision 0x2c0001d1 up to 0x2c000271;
+  - Update of 06-8f-08/0x87 (SPR-SP E5/S3) microcode (in
+    intel-ucode/06-8f-04) from revision 0x2b000461 up to 0x2b0004b1;
+  - Update of 06-8f-04/0x10 microcode (in intel-ucode/06-8f-05) from
+    revision 0x2c0001d1 up to 0x2c000271;
+  - Update of 06-8f-04/0x87 (SPR-SP E0/S1) microcode (in
+    intel-ucode/06-8f-05) from revision 0x2b000461 up to 0x2b0004b1;
+  - Update of 06-8f-05/0x10 (SPR-HBM B1) microcode from revision
+    0x2c0001d1 up to 0x2c000271;
+  - Update of 06-8f-05/0x87 (SPR-SP E2) microcode from revision 0x2b000461
+    up to 0x2b0004b1;
+  - Update of 06-8f-06/0x10 microcode (in intel-ucode/06-8f-05) from
+    revision 0x2c0001d1 up to 0x2c000271;
+  - Update of 06-8f-06/0x87 (SPR-SP E3) microcode (in
+    intel-ucode/06-8f-05) from revision 0x2b000461 up to 0x2b0004b1;
+  - Update of 06-8f-07/0x87 (SPR-SP E4/S2) microcode (in
+    intel-ucode/06-8f-05) from revision 0x2b000461 up to 0x2b0004b1;
+  - Update of 06-8f-08/0x10 (SPR-HBM B3) microcode (in
+    intel-ucode/06-8f-05) from revision 0x2c0001d1 up to 0x2c000271;
+  - Update of 06-8f-08/0x87 (SPR-SP E5/S3) microcode (in
+    intel-ucode/06-8f-05) from revision 0x2b000461 up to 0x2b0004b1;
+  - Update of 06-8f-04/0x10 microcode (in intel-ucode/06-8f-06) from
+    revision 0x2c0001d1 up to 0x2c000271;
+  - Update of 06-8f-04/0x87 (SPR-SP E0/S1) microcode (in
+    intel-ucode/06-8f-06) from revision 0x2b000461 up to 0x2b0004b1;
+  - Update of 06-8f-05/0x10 (SPR-HBM B1) microcode (in
+    intel-ucode/06-8f-06) from revision 0x2c0001d1 up to 0x2c000271;
+  - Update of 06-8f-05/0x87 (SPR-SP E2) microcode (in
+    intel-ucode/06-8f-06) from revision 0x2b000461 up to 0x2b0004b1;
+  - Update of 06-8f-06/0x10 microcode from revision 0x2c0001d1 up to
+    0x2c000271;
+  - Update of 06-8f-06/0x87 (SPR-SP E3) microcode from revision 0x2b000461
+    up to 0x2b0004b1;
+  - Update of 06-8f-07/0x87 (SPR-SP E4/S2) microcode (in
+    intel-ucode/06-8f-06) from revision 0x2b000461 up to 0x2b0004b1;
+  - Update of 06-8f-08/0x10 (SPR-HBM B3) microcode (in
+    intel-ucode/06-8f-06) from revision 0x2c0001d1 up to 0x2c000271;
+  - Update of 06-8f-08/0x87 (SPR-SP E5/S3) microcode (in
+    intel-ucode/06-8f-06) from revision 0x2b000461 up to 0x2b0004b1;
+  - Update of 06-8f-04/0x87 (SPR-SP E0/S1) microcode (in
+    intel-ucode/06-8f-07) from revision 0x2b000461 up to 0x2b0004b1;
+  - Update of 06-8f-05/0x87 (SPR-SP E2) microcode (in
+    intel-ucode/06-8f-07) from revision 0x2b000461 up to 0x2b0004b1;
+  - Update of 06-8f-06/0x87 (SPR-SP E3) microcode (in
+    intel-ucode/06-8f-07) from revision 0x2b000461 up to 0x2b0004b1;
+  - Update of 06-8f-07/0x87 (SPR-SP E4/S2) microcode from revision
+    0x2b000461 up to 0x2b0004b1;
+  - Update of 06-8f-08/0x87 (SPR-SP E5/S3) microcode (in
+    intel-ucode/06-8f-07) from revision 0x2b000461 up to 0x2b0004b1;
+  - Update of 06-8f-04/0x10 microcode (in intel-ucode/06-8f-08) from
+    revision 0x2c0001d1 up to 0x2c000271;
+  - Update of 06-8f-04/0x87 (SPR-SP E0/S1) microcode (in
+    intel-ucode/06-8f-08) from revision 0x2b000461 up to 0x2b0004b1;
+  - Update of 06-8f-05/0x10 (SPR-HBM B1) microcode (in
+    intel-ucode/06-8f-08) from revision 0x2c0001d1 up to 0x2c000271;
+  - Update of 06-8f-05/0x87 (SPR-SP E2) microcode (in
+    intel-ucode/06-8f-08) from revision 0x2b000461 up to 0x2b0004b1;
+  - Update of 06-8f-06/0x10 microcode (in intel-ucode/06-8f-08) from
+    revision 0x2c0001d1 up to 0x2c000271;
+  - Update of 06-8f-06/0x87 (SPR-SP E3) microcode (in
+    intel-ucode/06-8f-08) from revision 0x2b000461 up to 0x2b0004b1;
+  - Update of 06-8f-07/0x87 (SPR-SP E4/S2) microcode (in
+    intel-ucode/06-8f-08) from revision 0x2b000461 up to 0x2b0004b1;
+  - Update of 06-8f-08/0x10 (SPR-HBM B3) microcode from revision
+    0x2c0001d1 up to 0x2c000271;
+  - Update of 06-8f-08/0x87 (SPR-SP E5/S3) microcode from revision
+    0x2b000461 up to 0x2b0004b1;
+  - Update of 06-97-02/0x07 (ADL-HX/S 8+8 C0) microcode from revision
+    0x2c up to 0x2e;
+  - Update of 06-97-05/0x07 (ADL-S 6+0 K0) microcode (in
+    intel-ucode/06-97-02) from revision 0x2c up to 0x2e;
+  - Update of 06-bf-02/0x07 (ADL C0) microcode (in intel-ucode/06-97-02)
+    from revision 0x2c up to 0x2e;
+  - Update of 06-bf-05/0x07 (ADL C0) microcode (in intel-ucode/06-97-02)
+    from revision 0x2c up to 0x2e;
+  - Update of 06-97-02/0x07 (ADL-HX/S 8+8 C0) microcode (in
+    intel-ucode/06-97-05) from revision 0x2c up to 0x2e;
+  - Update of 06-97-05/0x07 (ADL-S 6+0 K0) microcode from revision 0x2c
+    up to 0x2e;
+  - Update of 06-bf-02/0x07 (ADL C0) microcode (in intel-ucode/06-97-05)
+    from revision 0x2c up to 0x2e;
+  - Update of 06-bf-05/0x07 (ADL C0) microcode (in intel-ucode/06-97-05)
+    from revision 0x2c up to 0x2e;
+  - Update of 06-9a-03/0x80 (ADL-P 6+8/U 9W L0/R0) microcode from revision
+    0x42a up to 0x42c;
+  - Update of 06-9a-04/0x80 (ADL-P 2+8 R0) microcode (in
+    intel-ucode/06-9a-03) from revision 0x42a up to 0x42c;
+  - Update of 06-9a-03/0x80 (ADL-P 6+8/U 9W L0/R0) microcode (in
+    intel-ucode/06-9a-04) from revision 0x42a up to 0x42c;
+  - Update of 06-9a-04/0x80 (ADL-P 2+8 R0) microcode from revision 0x42a
+    up to 0x42c;
+  - Update of 06-9e-09/0x2a (KBL-G/H/S/X/Xeon E3 B0) microcode from
+    revision 0xf2 up to 0xf4;
+  - Update of 06-9e-0a/0x22 (CFL-H/S/Xeon E U0) microcode from revision
+    0xf2 up to 0xf4;
+  - Update of 06-9e-0b/0x02 (CFL-E/H/S B0) microcode from revision 0xf2
+    up to 0xf4;
+  - Update of 06-9e-0c/0x22 (CFL-H/S/Xeon E P0) microcode from revision
+    0xf2 up to 0xf4;
+  - Update of 06-9e-0d/0x22 (CFL-H/S/Xeon E R0) microcode from revision
+    0xf8 up to 0xfa;
+  - Update of 06-a5-02/0x20 (CML-H R1) microcode from revision 0xf6 up
+    to 0xf8;
+  - Update of 06-a5-03/0x22 (CML-S 6+2 G1) microcode from revision 0xf6
+    up to 0xf8;
+  - Update of 06-a5-05/0x22 (CML-S 10+2 Q0) microcode from revision 0xf6
+    up to 0xf8;
+  - Update of 06-a6-00/0x80 (CML-U 6+2 A0) microcode from revision 0xf6
+    up to 0xf8;
+  - Update of 06-a6-01/0x80 (CML-U 6+2 v2 K1) microcode from revision
+    0xf6 up to 0xf8;
+  - Update of 06-a7-01/0x02 (RKL-S B0) microcode from revision 0x58 up
+    to 0x59;
+  - Update of 06-b7-01/0x32 (RPL-S B0) microcode from revision 0x113 up
+    to 0x119;
+  - Update of 06-97-02/0x07 (ADL-HX/S 8+8 C0) microcode (in
+    intel-ucode/06-bf-02) from revision 0x2c up to 0x2e;
+  - Update of 06-97-05/0x07 (ADL-S 6+0 K0) microcode (in
+    intel-ucode/06-bf-02) from revision 0x2c up to 0x2e;
+  - Update of 06-bf-02/0x07 (ADL C0) microcode from revision 0x2c up
+    to 0x2e;
+  - Update of 06-bf-05/0x07 (ADL C0) microcode (in intel-ucode/06-bf-02)
+    from revision 0x2c up to 0x2e;
+  - Update of 06-97-02/0x07 (ADL-HX/S 8+8 C0) microcode (in
+    intel-ucode/06-bf-05) from revision 0x2c up to 0x2e;
+  - Update of 06-97-05/0x07 (ADL-S 6+0 K0) microcode (in
+    intel-ucode/06-bf-05) from revision 0x2c up to 0x2e;
+  - Update of 06-bf-02/0x07 (ADL C0) microcode (in intel-ucode/06-bf-05)
+    from revision 0x2c up to 0x2e;
+  - Update of 06-bf-05/0x07 (ADL C0) microcode from revision 0x2c up
+    to 0x2e;
+  - Update of 06-ba-02/0xe0 (RPL-H 6+8/P 6+8 J0) microcode from revision
+    0x4112 up to 0x4119 (old pf 0xc0);
+  - Update of 06-ba-03/0xe0 (RPL-U 2+8 Q0) microcode (in
+    intel-ucode/06-ba-02) from revision 0x4112 up to 0x4119 (old pf 0xc0);
+  - Update of 06-ba-02/0xe0 (RPL-H 6+8/P 6+8 J0) microcode (in
+    intel-ucode/06-ba-03) from revision 0x4112 up to 0x4119 (old pf 0xc0);
+  - Update of 06-ba-03/0xe0 (RPL-U 2+8 Q0) microcode from revision 0x4112
+    up to 0x4119 (old pf 0xc0);
+  - Update of 06-be-00/0x11 (ADL-N A0) microcode from revision 0x10 up
+    to 0x11 (old pf 0x1).
+
+* Mon Aug 07 2023 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-73.18
+- Update Intel CPU microcode to microcode-20230516 release:
+  - Addition of 06-be-00/0x01 (ADL-N A0) microcode at revision 0x10;
+  - Addition of 06-9a-04/0x40 (AZB A0) microcode at revision 0x4;
+  - Update of 06-55-04/0xb7 (SKX-D/SP/W/X H0/M0/M1/U0) microcode (in
+    intel-06-55-04/intel-ucode/06-55-04) from revision 0x2006e05 up
+    to 0x2006f05;
+  - Update of 06-8c-01/0x80 (TGL-UP3/UP4 B1) microcode (in
+    intel-06-8c-01/intel-ucode/06-8c-01) from revision 0xa6 up to 0xaa;
+  - Update of 06-55-03/0x97 (SKX-SP B1) microcode from revision 0x1000161
+    up to 0x1000171;
+  - Update of 06-55-06/0xbf (CLX-SP B0) microcode from revision 0x4003303
+    up to 0x4003501;
+  - Update of 06-55-07/0xbf (CLX-SP/W/X B1/L1) microcode from revision
+    0x5003303 up to 0x5003501;
+  - Update of 06-55-0b/0xbf (CPX-SP A1) microcode from revision 0x7002503
+    up to 0x7002601;
+  - Update of 06-6a-06/0x87 (ICX-SP D0) microcode from revision 0xd000389
+    up to 0xd000390;
+  - Update of 06-6c-01/0x10 (ICL-D B0) microcode from revision 0x1000211
+    up to 0x1000230;
+  - Update of 06-7e-05/0x80 (ICL-U/Y D1) microcode from revision 0xb8
+    up to 0xba;
+  - Update of 06-8a-01/0x10 (LKF B2/B3) microcode from revision 0x32 up
+    to 0x33;
+  - Update of 06-8c-02/0xc2 (TGL-R C0) microcode from revision 0x28 up
+    to 0x2a;
+  - Update of 06-8d-01/0xc2 (TGL-H R0) microcode from revision 0x42 up
+    to 0x44;
+  - Update of 06-8e-09/0x10 (AML-Y 2+2 H0) microcode from revision 0xf0
+    up to 0xf2;
+  - Update of 06-8e-09/0xc0 (KBL-U/U 2+3e/Y H0/J1) microcode from revision
+    0xf0 up to 0xf2;
+  - Update of 06-8e-0a/0xc0 (CFL-U 4+3e D0, KBL-R Y0) microcode from
+    revision 0xf0 up to 0xf2;
+  - Update of 06-8e-0b/0xd0 (WHL-U W0) microcode from revision 0xf0 up
+    to 0xf2;
+  - Update of 06-8e-0c/0x94 (AML-Y 4+2 V0, CML-U 4+2 V0, WHL-U V0)
+    microcode from revision 0xf4 up to 0xf6;
+  - Update of 06-8f-04/0x10 microcode from revision 0x2c000170 up to
+    0x2c0001d1;
+  - Update of 06-8f-04/0x87 (SPR-SP E0/S1) microcode from revision
+    0x2b000181 up to 0x2b000461;
+  - Update of 06-8f-05/0x10 (SPR-HBM B1) microcode (in
+    intel-ucode/06-8f-04) from revision 0x2c000170 up to 0x2c0001d1;
+  - Update of 06-8f-05/0x87 (SPR-SP E2) microcode (in
+    intel-ucode/06-8f-04) from revision 0x2b000181 up to 0x2b000461;
+  - Update of 06-8f-06/0x10 microcode (in intel-ucode/06-8f-04) from
+    revision 0x2c000170 up to 0x2c0001d1;
+  - Update of 06-8f-06/0x87 (SPR-SP E3) microcode (in
+    intel-ucode/06-8f-04) from revision 0x2b000181 up to 0x2b000461;
+  - Update of 06-8f-07/0x87 (SPR-SP E4/S2) microcode (in
+    intel-ucode/06-8f-04) from revision 0x2b000181 up to 0x2b000461;
+  - Update of 06-8f-08/0x10 (SPR-HBM B3) microcode (in
+    intel-ucode/06-8f-04) from revision 0x2c000170 up to 0x2c0001d1;
+  - Update of 06-8f-08/0x87 (SPR-SP E5/S3) microcode (in
+    intel-ucode/06-8f-04) from revision 0x2b000181 up to 0x2b000461;
+  - Update of 06-8f-04/0x10 microcode (in intel-ucode/06-8f-05) from
+    revision 0x2c000170 up to 0x2c0001d1;
+  - Update of 06-8f-04/0x87 (SPR-SP E0/S1) microcode (in
+    intel-ucode/06-8f-05) from revision 0x2b000181 up to 0x2b000461;
+  - Update of 06-8f-05/0x10 (SPR-HBM B1) microcode from revision
+    0x2c000170 up to 0x2c0001d1;
+  - Update of 06-8f-05/0x87 (SPR-SP E2) microcode from revision 0x2b000181
+    up to 0x2b000461;
+  - Update of 06-8f-06/0x10 microcode (in intel-ucode/06-8f-05) from
+    revision 0x2c000170 up to 0x2c0001d1;
+  - Update of 06-8f-06/0x87 (SPR-SP E3) microcode (in
+    intel-ucode/06-8f-05) from revision 0x2b000181 up to 0x2b000461;
+  - Update of 06-8f-07/0x87 (SPR-SP E4/S2) microcode (in
+    intel-ucode/06-8f-05) from revision 0x2b000181 up to 0x2b000461;
+  - Update of 06-8f-08/0x10 (SPR-HBM B3) microcode (in
+    intel-ucode/06-8f-05) from revision 0x2c000170 up to 0x2c0001d1;
+  - Update of 06-8f-08/0x87 (SPR-SP E5/S3) microcode (in
+    intel-ucode/06-8f-05) from revision 0x2b000181 up to 0x2b000461;
+  - Update of 06-8f-04/0x10 microcode (in intel-ucode/06-8f-06) from
+    revision 0x2c000170 up to 0x2c0001d1;
+  - Update of 06-8f-04/0x87 (SPR-SP E0/S1) microcode (in
+    intel-ucode/06-8f-06) from revision 0x2b000181 up to 0x2b000461;
+  - Update of 06-8f-05/0x10 (SPR-HBM B1) microcode (in
+    intel-ucode/06-8f-06) from revision 0x2c000170 up to 0x2c0001d1;
+  - Update of 06-8f-05/0x87 (SPR-SP E2) microcode (in
+    intel-ucode/06-8f-06) from revision 0x2b000181 up to 0x2b000461;
+  - Update of 06-8f-06/0x10 microcode from revision 0x2c000170 up to
+    0x2c0001d1;
+  - Update of 06-8f-06/0x87 (SPR-SP E3) microcode from revision 0x2b000181
+    up to 0x2b000461;
+  - Update of 06-8f-07/0x87 (SPR-SP E4/S2) microcode (in
+    intel-ucode/06-8f-06) from revision 0x2b000181 up to 0x2b000461;
+  - Update of 06-8f-08/0x10 (SPR-HBM B3) microcode (in
+    intel-ucode/06-8f-06) from revision 0x2c000170 up to 0x2c0001d1;
+  - Update of 06-8f-08/0x87 (SPR-SP E5/S3) microcode (in
+    intel-ucode/06-8f-06) from revision 0x2b000181 up to 0x2b000461;
+  - Update of 06-8f-04/0x87 (SPR-SP E0/S1) microcode (in
+    intel-ucode/06-8f-07) from revision 0x2b000181 up to 0x2b000461;
+  - Update of 06-8f-05/0x87 (SPR-SP E2) microcode (in
+    intel-ucode/06-8f-07) from revision 0x2b000181 up to 0x2b000461;
+  - Update of 06-8f-06/0x87 (SPR-SP E3) microcode (in
+    intel-ucode/06-8f-07) from revision 0x2b000181 up to 0x2b000461;
+  - Update of 06-8f-07/0x87 (SPR-SP E4/S2) microcode from revision
+    0x2b000181 up to 0x2b000461;
+  - Update of 06-8f-08/0x87 (SPR-SP E5/S3) microcode (in
+    intel-ucode/06-8f-07) from revision 0x2b000181 up to 0x2b000461;
+  - Update of 06-8f-04/0x10 microcode (in intel-ucode/06-8f-08) from
+    revision 0x2c000170 up to 0x2c0001d1;
+  - Update of 06-8f-04/0x87 (SPR-SP E0/S1) microcode (in
+    intel-ucode/06-8f-08) from revision 0x2b000181 up to 0x2b000461;
+  - Update of 06-8f-05/0x10 (SPR-HBM B1) microcode (in
+    intel-ucode/06-8f-08) from revision 0x2c000170 up to 0x2c0001d1;
+  - Update of 06-8f-05/0x87 (SPR-SP E2) microcode (in
+    intel-ucode/06-8f-08) from revision 0x2b000181 up to 0x2b000461;
+  - Update of 06-8f-06/0x10 microcode (in intel-ucode/06-8f-08) from
+    revision 0x2c000170 up to 0x2c0001d1;
+  - Update of 06-8f-06/0x87 (SPR-SP E3) microcode (in
+    intel-ucode/06-8f-08) from revision 0x2b000181 up to 0x2b000461;
+  - Update of 06-8f-07/0x87 (SPR-SP E4/S2) microcode (in
+    intel-ucode/06-8f-08) from revision 0x2b000181 up to 0x2b000461;
+  - Update of 06-8f-08/0x10 (SPR-HBM B3) microcode from revision
+    0x2c000170 up to 0x2c0001d1;
+  - Update of 06-8f-08/0x87 (SPR-SP E5/S3) microcode from revision
+    0x2b000181 up to 0x2b000461;
+  - Update of 06-9a-03/0x80 (ADL-P 6+8/U 9W L0/R0) microcode from revision
+    0x429 up to 0x42a;
+  - Update of 06-9a-04/0x80 (ADL-P 2+8 R0) microcode (in
+    intel-ucode/06-9a-03) from revision 0x429 up to 0x42a;
+  - Update of 06-9a-03/0x80 (ADL-P 6+8/U 9W L0/R0) microcode (in
+    intel-ucode/06-9a-04) from revision 0x429 up to 0x42a;
+  - Update of 06-9a-04/0x80 (ADL-P 2+8 R0) microcode from revision 0x429
+    up to 0x42a;
+  - Update of 06-9e-09/0x2a (KBL-G/H/S/X/Xeon E3 B0) microcode from
+    revision 0xf0 up to 0xf2;
+  - Update of 06-9e-0a/0x22 (CFL-H/S/Xeon E U0) microcode from revision
+    0xf0 up to 0xf2;
+  - Update of 06-9e-0b/0x02 (CFL-E/H/S B0) microcode from revision 0xf0
+    up to 0xf2;
+  - Update of 06-9e-0c/0x22 (CFL-H/S/Xeon E P0) microcode from revision
+    0xf0 up to 0xf2;
+  - Update of 06-9e-0d/0x22 (CFL-H/S/Xeon E R0) microcode from revision
+    0xf4 up to 0xf8;
+  - Update of 06-a5-02/0x20 (CML-H R1) microcode from revision 0xf4 up
+    to 0xf6;
+  - Update of 06-a5-03/0x22 (CML-S 6+2 G1) microcode from revision 0xf4
+    up to 0xf6;
+  - Update of 06-a5-05/0x22 (CML-S 10+2 Q0) microcode from revision 0xf4
+    up to 0xf6;
+  - Update of 06-a6-00/0x80 (CML-U 6+2 A0) microcode from revision 0xf4
+    up to 0xf6;
+  - Update of 06-a6-01/0x80 (CML-U 6+2 v2 K1) microcode from revision
+    0xf4 up to 0xf6;
+  - Update of 06-a7-01/0x02 (RKL-S B0) microcode from revision 0x57 up
+    to 0x58;
+  - Update of 06-b7-01/0x32 (RPL-S B0) microcode from revision 0x112 up
+    to 0x113;
+  - Update of 06-ba-02/0xc0 (RPL-H 6+8/P 6+8 J0) microcode from revision
+    0x410e up to 0x4112;
+  - Update of 06-ba-03/0xc0 (RPL-U 2+8 Q0) microcode (in
+    intel-ucode/06-ba-02) from revision 0x410e up to 0x4112;
+  - Update of 06-ba-02/0xc0 (RPL-H 6+8/P 6+8 J0) microcode (in
+    intel-ucode/06-ba-03) from revision 0x410e up to 0x4112;
+  - Update of 06-ba-03/0xc0 (RPL-U 2+8 Q0) microcode from revision 0x410e
+    up to 0x4112.
+
+* Tue Aug 01 2023 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-73.17
+- Force locale to C in check_caveats, reload_microcode, and update_ucode.
+- Cleanup the dangling symlinks in update_ucode.
+- Avoid spurious find failures due to calls on directories that may not exist.
+- Add support for the new, more correct, variant of dracut's default
+  $fw_dir path in dracut_99microcode_ctl-fw_dir_override_module_init.sh.
+
 * Wed Feb 15 2023 Eugene Syromiatnikov <esyr@redhat.com> - 2:2.1-73.16
 - Update Intel CPU microcode to microcode-20230214 release, addresses
   CVE-2022-21216, CVE-2022-33196, CVE-2022-33972, CVE-2022-38090 (#2171238,
